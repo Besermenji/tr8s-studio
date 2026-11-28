@@ -192,10 +192,24 @@ def test_backup_resumes_skipping_good_files_and_rereading_bad_ones(tmp_path, mon
     asked = []
     real = t.read_blob
     t.read_blob = lambda kind, index, timeout=0.0: asked.append(index) or real(kind, index)
-    r = d.backup(kinds=("pattern",), lo=0, hi=1, sleep=lambda s: None)
+    r = d.backup(kinds=("pattern",), lo=0, hi=1, sleep=lambda s: None, resume=True)
     assert asked == [1]
     assert r["skipped"]["pattern"] == 1 and r["saved"]["pattern"] == 1
     assert config.patterns_dir().joinpath("pattern_001.bin").read_bytes() == pat
+
+
+def test_backup_without_resume_reads_every_slot_again(tmp_path, monkeypatch):
+    _backup_env(tmp_path, monkeypatch)
+    from tr8s import config
+    pat = load_fixture_pattern()
+    from tr8s.pattern import Pattern
+    newer = Pattern.from_bytes(pat)
+    newer.tempo = 99.0                                       # edited on the panel since the last backup
+    config.patterns_dir().joinpath("pattern_000.bin").write_bytes(pat)
+    d, t = make_device(patterns={0: newer.to_bytes()})
+    r = d.backup(kinds=("pattern",), lo=0, hi=0, sleep=lambda s: None)
+    assert r["saved"]["pattern"] == 1 and r["skipped"]["pattern"] == 0
+    assert config.patterns_dir().joinpath("pattern_000.bin").read_bytes() == newer.to_bytes()
 
 
 def test_backup_paces_its_reads(tmp_path, monkeypatch):

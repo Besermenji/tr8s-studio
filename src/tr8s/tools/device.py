@@ -43,17 +43,21 @@ def device_trigger(instrument: str, velocity: int = 110):
 @tool("device.backup",
       "Read patterns and kits off the device into the local backup directory, "
       "slowly (a pause after every read, batches of 8), checking every reply "
-      "and stopping at the first missing or misaligned one. Files already "
-      "there and sane are skipped, so a stopped run resumes. Read-only with "
+      "and stopping at the first missing or misaligned one. Every slot is "
+      "read and its file replaced; pass resume to carry on a stopped run, "
+      "skipping files already there and sane. Read-only with "
       "respect to the TR-8S; run it with the machine stopped and no other "
       "program on its MIDI port. About 6 minutes for all 128 patterns.",
       {"kinds": opt({"type": "array", "items": {"type": "string",
                                                 "enum": ["pattern", "kit"]}}),
        "lo": opt({"type": "integer"}), "hi": opt({"type": "integer"}),
        "twice": opt({"type": "boolean",
-                     "description": "read each slot twice and require the same bytes"})})
-def device_backup(kinds=("pattern", "kit"), lo: int = 0, hi: int = 127, twice: bool = False):
-    return _device_helper().backup(tuple(kinds), lo, hi, twice=twice)
+                     "description": "read each slot twice and require the same bytes"}),
+       "resume": opt({"type": "boolean",
+                      "description": "carry on a stopped run: skip files already there"})})
+def device_backup(kinds=("pattern", "kit"), lo: int = 0, hi: int = 127, twice: bool = False,
+                  resume: bool = False):
+    return _device_helper().backup(tuple(kinds), lo, hi, twice=twice, resume=resume)
 
 
 

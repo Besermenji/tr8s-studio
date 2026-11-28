@@ -110,6 +110,9 @@ def main(argv=None):
     b = sub.add_parser("backup", help="pull patterns and kits to disk")
     b.add_argument("--lo", type=int, default=0)
     b.add_argument("--hi", type=int, default=127)
+    b.add_argument("--resume", action="store_true",
+                   help="carry on a stopped backup: skip slots whose file is already there "
+                        "(without it every slot is read again and its file replaced)")
 
     an = sub.add_parser("analyse-tones",
                         help="measure every tone: root pitch, loudness, decay, "
@@ -185,7 +188,7 @@ def main(argv=None):
 
     offline = args.cmd in OFFLINE or (args.cmd == "set" and args.preview) or \
         (args.cmd == "survey" and not args.read) or \
-        (args.cmd == "rework" and (args.preview or args.sheet)) or \
+        (args.cmd == "rework" and (args.preview or args.sheet or args.fm1)) or \
         (args.cmd == "probe-byte" and args.report) or \
         (args.cmd == "call" and args.tool in OFFLINE_TOOLS)
     pid = None if offline else studio_running()
@@ -227,7 +230,7 @@ def main(argv=None):
                 q["name_contains"] = args.name_contains
             _print(call("tones.search", q))
         elif args.cmd == "backup":
-            _print(call("device.backup", {"lo": args.lo, "hi": args.hi}))
+            _print(call("device.backup", {"lo": args.lo, "hi": args.hi, "resume": args.resume}))
         elif args.cmd == "analyse-tones":
             from .analysis import catalogue_tones
             from .device import Device
@@ -276,7 +279,7 @@ def main(argv=None):
                     print(f"  {kind} {slot:3d} ok ({n})", file=sys.stderr, flush=True)
                 with Device() as dev:
                     r = dev.backup(kinds, args.lo, args.hi, progress=tick, twice=args.twice,
-                                   dirs={k: d for k in kinds})
+                                   dirs={k: d for k in kinds}, resume=True)
                 print(json.dumps({k: v for k, v in r.items() if k != "directory"}), file=sys.stderr)
                 if r["stopped"]:
                     print(f"STOPPED at {r['stopped']['kind']} {r['stopped']['panel']}: "
@@ -330,12 +333,26 @@ def main(argv=None):
 
                 def ask(q):
                     return input(q + " [y/N] ").strip().lower() in ("y", "yes")
-                done = rework.fm1_push(fp, letters, save=args.save, ask=ask,
-                                       log=lambda m: print(m, file=sys.stderr, flush=True))
+                from .synth.port import Fm1Error
+                done = []
+                try:
+                    rework.fm1_push(fp, letters, save=args.save, ask=ask, done=done,
+                                    log=lambda m: print(m, file=sys.stderr, flush=True))
+                except (Fm1Error, rework.ReworkError) as e:
+                    print(f"error: {e}", file=sys.stderr)
+                    saved = [d["project"] for d in done if d.get("saved")]
+                    print("saved before this: " + (f"project {', '.join(saved)}" if saved else "nothing"),
+                          file=sys.stderr)
+                    print(json.dumps(done, default=str))
+                    return 1
                 print(json.dumps(done, default=str))
                 return 0
             only = [x.strip() for x in args.only.split(",")] if args.only else None
-            designed = rework.design_kits(spec, entries, survey_dir) if not args.sheet else {}
+            try:
+                designed = rework.design_kits(spec, entries, survey_dir) if not args.sheet else {}
+            except rework.ReworkError as e:
+                print(f"error: {e}", file=sys.stderr)
+                return 1
             for e in entries:
                 route = " ".join(f"{r['variation']}={r['role']}" for r in e["route"])
                 print(f"{e['panel']} {e['name']:<16} {e['bpm']:>5g} BPM  kit {e['kit_panel']}  "

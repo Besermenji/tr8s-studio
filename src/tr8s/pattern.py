@@ -204,7 +204,12 @@ class Pattern:
             o = self._inst_offset(blk, inst, s)
             self.raw[o] = VELOCITY.get(ch, 0)
             if not self.raw[o]:
-                self.raw[o + 1] = self.raw[o + 2] = 0     # a removed hit keeps no sub step or probability
+                self._drop_extras(o)
+
+    def _drop_extras(self, o: int):
+        """A removed hit keeps no sub step or probability; the unknown mark bit stays."""
+        self.raw[o + 1] &= STEP_MARK
+        self.raw[o + 2] = 0
 
     def get_step(self, variation, inst: str, step: int) -> dict:
         """
@@ -243,16 +248,18 @@ class Pattern:
         vel = self.raw[o] if velocity is None else velocity
         if vel == 0 and (sub not in (None, "none") or prob is not None or sub_prob is not None):
             raise PatternError(f"{inst} step {step + 1}: no hit to give a sub step or probability")
+        if sub is not None and sub != "none" and sub not in SUB_CODES:
+            raise PatternError(f"sub must be one of {sorted(SUB_CODES)} or 'none'")
+        for name, value in (("prob", prob), ("sub_prob", sub_prob)):
+            if value is not None and not (0 <= value <= 100 and value % PROB_STEP == 0):
+                raise PatternError(f"{name} must be 0..100 in steps of {PROB_STEP}")
+        # every argument is checked: only now is anything written
         if sub is not None:
-            if sub != "none" and sub not in SUB_CODES:
-                raise PatternError(f"sub must be one of {sorted(SUB_CODES)} or 'none'")
             code = 0 if sub == "none" else SUB_CODES[sub]
             self.raw[o + 1] = (self.raw[o + 1] & STEP_MARK) | code
         for name, value in (("prob", prob), ("sub_prob", sub_prob)):
             if value is None:
                 continue
-            if not (0 <= value <= 100 and value % PROB_STEP == 0):
-                raise PatternError(f"{name} must be 0..100 in steps of {PROB_STEP}")
             n = (100 - value) // PROB_STEP
             if name == "prob":
                 self.raw[o + 2] = (self.raw[o + 2] & 0xF0) | n
@@ -261,7 +268,7 @@ class Pattern:
         if velocity is not None:
             self.raw[o] = velocity
             if velocity == 0:
-                self.raw[o + 1] = self.raw[o + 2] = 0
+                self._drop_extras(o)
 
     def clear_variation(self, variation):
         blk = self._blk(variation)

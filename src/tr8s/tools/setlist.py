@@ -244,9 +244,15 @@ def set_plan(name, tracks, start_slot=None):
 
 # ------------------------------------------------------------------ build
 
-def _state(stage: str, t: dict) -> str:
+def _state(stage: str, t: dict, kits_done: list = (), saved: str | None = None) -> str:
     if stage == "kit":
-        return "no pattern was written and the FM-1 was not touched"
+        before = (f"kit {', '.join(map(str, kits_done))} already written; " if kits_done else "")
+        return (f"{before}kit {t['kit']} may be partly written (history.undo restores them); no "
+                "pattern was written and the FM-1 was not touched")
+    if stage == "kit header":
+        fm = f"FM-1 project {saved} was saved" if saved else "the FM-1 was not saved for this track"
+        return (f"the tracks before {t['index']} are complete; pattern {t['panel']} is written but "
+                f"may not point at kit {t['kit']} yet (history.undo restores it); {fm}")
     if stage == "TR-8S":
         return (f"the tracks before {t['index']} are complete; pattern {t['panel']} may be partly "
                 "written (history.undo restores it); the FM-1 was not touched for this track")
@@ -290,7 +296,7 @@ def set_build(name, tracks, start_slot=None):
     def capture(kind, slot, label):
         (captured if HISTORY.capture(dev, kind, slot, label) else not_captured).append(label)
 
-    built, failed = [], None
+    built, failed, kits_done, fm1_saved = [], None, [], []
     for t in per:
         if t["kit"] is None:
             continue
@@ -300,8 +306,9 @@ def set_build(name, tracks, start_slot=None):
             kit_auto_build(t["kit"] - 1, style=t["style"], key=t["key"], name=t["name"], seed=t["seed"])
         except (ToolError, DeviceError, ValueError) as e:
             failed = {"index": t["index"], "panel": t["panel"], "stage": "kit", "error": str(e),
-                      "state": _state("kit", t)}
+                      "state": _state("kit", t, kits_done)}
             break
+        kits_done.append(t["kit"])
 
     if failed is None:
         for t, e in zip(per, p["tracks"]):
@@ -313,12 +320,22 @@ def set_build(name, tracks, start_slot=None):
             try:
                 r = track_create(t["slot"], t["style"], name=t["name"], key=t["key"], energy=t["energy"],
                                  kit_slot=None, seed=t["seed"], synth=synth)
-                if t["kit"] is not None:
-                    pattern_set_header(t["slot"], kit=t["kit"] - 1)
             except (ToolError, DeviceError, Fm1Error, ValueError) as ex:
                 failed = {"index": t["index"], "panel": t["panel"], "stage": "TR-8S", "error": str(ex),
                           "state": _state("TR-8S", t)}
                 break
+            letter = None
+            if t["synth"] and "synth" in r and r["synth"].get("saved"):
+                letter = t["synth"]["project_letter"]
+                fm1_saved.append(letter)             # saved already, whatever happens next
+            if t["kit"] is not None:
+                try:
+                    pattern_set_header(t["slot"], kit=t["kit"] - 1)
+                except (ToolError, DeviceError, ValueError) as ex:
+                    failed = {"index": t["index"], "panel": t["panel"], "stage": "kit header",
+                              "error": str(ex) + (f"; FM-1: {r['synth_error']}" if "synth_error" in r else ""),
+                              "state": _state("kit header", t, saved=letter)}
+                    break
             done = {"index": t["index"], "panel": t["panel"], "tempo": r["tempo"], "steps": r["steps"],
                     "audit": (r.get("audit") or {}).get("verdict")}
             if r["tempo"] != t["tempo"]:
@@ -337,12 +354,11 @@ def set_build(name, tracks, start_slot=None):
             f.write(p["cue_sheet"])
         written.append(files["cue_sheet"])
 
-    saved = [t["synth"]["project_letter"] for t, b in zip(per, built)
-             if t["synth"] and b.get("saved")]
+    saved = fm1_saved
     if failed is None:
         untouched = []
-    elif failed["stage"] == "kit":
-        untouched = [t["index"] for t in per]
+    elif failed["stage"] == "kit":                   # kits written (or partly) are not untouched
+        untouched = [t["index"] for t in per if t["kit"] is None or t["index"] > failed["index"]]
     else:
         untouched = [t["index"] for t in per if t["index"] > failed["index"]]
     n = len(captured)

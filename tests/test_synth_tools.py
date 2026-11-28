@@ -533,10 +533,17 @@ def test_without_arrange_the_chain_is_emptied_before_the_save(wired, fm1):
     fm1.chain = [[0, 4, 4, 4, 4, 4, 2]]                 # a song left in RAM by an earlier load
     r = tools.call("track.create", {"slot": 0, "style": "dub", "seed": 1, "synth": {"project": 2}})
     songs = [f for f in frames_of(fm1) if f[4] == mt.CMDS["SONG"]]
-    assert songs[0] == mt.song_clear_frame()            # op 5, count 0: no rows are ever sent
+    assert mt.song_clear_frame() in songs               # op 5, count 0: no rows are ever sent
     order = cmds(fm1)
     assert order.index(mt.CMDS["SONG"]) < order.index(mt.CMDS["PROJECT"]) == len(order) - 1
     assert fm1.slots[2] == [] and "sections" not in r["synth"]
+
+
+def test_a_plain_save_while_playing_with_no_song_needs_no_clear(wired, fm1):
+    fm1.playing = True                                  # the FM-1 refuses a song change while it plays
+    r = tools.call("track.create", {"slot": 0, "style": "dub", "seed": 1, "synth": {"project": 2}})
+    assert "synth_error" not in r and r["synth"]["saved"]["project"] == 2
+    assert mt.song_clear_frame() not in frames_of(fm1)
 
 
 def test_a_plain_track_after_an_arranged_one_keeps_no_song(wired, fm1):

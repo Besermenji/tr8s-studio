@@ -512,3 +512,71 @@ def test_fx_from_copies_a_donor_inst_fx_block_and_patch_kit_carries_only_named_o
         rework.apply_fx_from(designed, "HT", {"kit": 77}, tmp_path, "T")
     with pytest.raises(rework.ReworkError, match="no survey read"):
         rework.apply_fx_from(designed, "HT", {"kit": 5, "inst": "LT"}, tmp_path, "T")
+
+
+def test_plain_kit_copies_need_no_tone_list(survey):
+    d, spec, _ = survey
+    assert rework.design_kits(spec, rework.plan(spec, d), d) == {}
+
+
+def test_a_kit_design_without_a_tone_list_says_so(survey):
+    d, spec, _ = survey
+    spec = json.loads(json.dumps(spec))
+    spec["base_kit"] = 113
+    spec["slots"][0]["kit"] = {"BD": {"tone": "909 Bass1"}}
+    with pytest.raises(rework.ReworkError, match="no tone list"):
+        rework.design_kits(spec, rework.plan(spec, d), d)
+
+
+def test_an_unreadable_designed_kit_stops_the_build_and_writes_no_kit(survey):
+    d, spec, src = survey
+    (d / "tones.json").write_text(json.dumps({"0": {"name": "909 Bass1", "type": "ACB"}}))
+    base = Kit.from_bytes(load_fixture_kit())
+    base.name = "DEFAULT"
+    (d / "kit_112.bin").write_bytes(base.to_bytes())
+    spec = json.loads(json.dumps(spec))
+    spec["base_kit"] = 113
+    spec["slots"][0]["kit"] = {"BD": {"tone": "909 Bass1"}}
+    entries = rework.plan(spec, d)
+    designed = rework.design_kits(spec, entries, d)
+    d_, t = make_device(patterns={64: src, 127: load_fixture_pattern()}, kits={})   # kit 128: no reply
+    done = rework.build(d_, entries, d, designed=designed, sleep=lambda s: None,
+                        log=lambda *a: None, kits_only=True)
+    assert done["failed"]["stage"] == "read kit" and done["kits"] == []
+    assert not [k for k, _ in t.sent if k == "kit"]
+
+
+def test_a_failing_fm1_push_keeps_the_record_of_the_projects_before(survey, monkeypatch):
+    from tr8s.synth.port import Fm1Error
+    d, spec, _ = survey
+    entries = rework.plan(spec, d)
+    fp = rework.fm1_plan(_fm1_spec(spec, entries), entries)
+    fp["projects"]["B"] = dict(fp["projects"]["A"], index=1)
+    calls = []
+
+    def push(parts, project=None):
+        calls.append(project)
+        if len(calls) == 2:
+            raise Fm1Error("no reply")
+        return {"sent": {"frames": 1}, "saved": {"project": project}}
+
+    class Box:
+        def project_used(self, i):
+            return False
+    monkeypatch.setattr("tr8s.tools.synth.push", push)
+    monkeypatch.setattr("tr8s.tools._core.fm1", lambda: Box())
+    done = []
+    with pytest.raises(Fm1Error):
+        rework.fm1_push(fp, ["A", "B"], save=True, ask=lambda q: True, done=done, log=lambda m: None)
+    assert done[0]["project"] == "A" and done[0]["saved"] and done[1]["failed"] == "no reply"
+
+
+def test_rework_fm1_runs_beside_the_studio(survey, monkeypatch, capsys):
+    from tr8s import cli
+    d, spec, _ = survey
+    monkeypatch.setattr(cli, "studio_running", lambda pidfile=None: 4242)
+    spec_file = d / "spec.json"
+    spec_file.write_text(json.dumps(dict(spec, survey=str(d))))
+    assert cli.main(["rework", str(spec_file), "--fm1"]) == 1
+    err = capsys.readouterr().err
+    assert "studio server is running" not in err and "no fm1 block" in err

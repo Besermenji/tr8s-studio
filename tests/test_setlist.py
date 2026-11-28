@@ -235,6 +235,7 @@ def test_the_undo_puts_the_tr8s_back(wired, fm1, library):
 def test_an_fm1_failure_stops_the_set_and_says_what_was_done(wired, monkeypatch, library):
     d, t = wired
     fake, port = _fm1(monkeypatch, FakeFm1(playing=True))
+    fake.chain = [[0, 4, 4, 4, 4, 4, 2]]                 # a song in RAM: clearing it is refused while playing
     try:
         r = tools.call("set.build", {"name": "half", "start_slot": 0, "tracks": [
             {"style": "techno", "seed": 1, "synth": False},
@@ -286,6 +287,34 @@ def test_a_drums_only_set_never_opens_the_fm1(wired, library, monkeypatch):
     finally:
         tools.set_fm1(None)
     assert r["failed"] is None and r["undo"]["fm1"] == "no FM-1 project was saved"
+
+
+def test_a_failed_kit_leaves_the_written_kits_out_of_untouched(wired, fm1, library, monkeypatch):
+    real = setlist.kit_auto_build
+
+    def flaky(slot, **kw):
+        if slot == 70:
+            raise ToolError("no reply")
+        return real(slot, **kw)
+    monkeypatch.setattr(setlist, "kit_auto_build", flaky)
+    r = tools.call("set.build", {"name": "k", "start_slot": 0, "tracks": [
+        {"style": "techno", "seed": 1, "kit_slot": 61, "synth": False},
+        {"style": "dub", "seed": 2, "kit_slot": 70, "synth": False},
+        {"style": "acid", "seed": 3, "synth": False}]})
+    assert r["failed"]["stage"] == "kit" and r["failed"]["index"] == 2
+    assert r["untouched"] == [3]
+    assert "kit 62 already written" in r["failed"]["state"] and "kit 71 may be partly" in r["failed"]["state"]    # panel numbers
+
+
+def test_a_failed_kit_header_still_reports_the_saved_fm1_project(wired, fm1, library, monkeypatch):
+    def broken(*a, **kw):
+        raise ToolError("header write timed out")
+    monkeypatch.setattr(setlist, "pattern_set_header", broken)
+    r = tools.call("set.build", {"name": "h", "start_slot": 0, "tracks": [
+        {"style": "dub", "seed": 2, "kit_slot": 70}]})
+    f = r["failed"]
+    assert f["stage"] == "kit header" and "FM-1 project A was saved" in f["state"]
+    assert "A overwritten" in r["undo"]["fm1"] and r["built"] == []
 
 
 # ------------------------------------------------------------------ CLI

@@ -853,8 +853,10 @@ What changed:
   bytes for anything a build starts from.
 - `Device.backup` reads one slot at a time, pauses 1 s after each read and
   10 s after every 8, never writes a blob that fails the check, stops at the
-  first missing or bad reply and says which slot, and skips files already
-  there and sane, so a stopped run resumes.
+  first missing or bad reply and says which slot. With `resume` (`tr8s backup
+  --resume`, and `tr8s survey --read`) it skips files already there and sane, so
+  a stopped run resumes; without it every slot is read again, so a backup holds
+  what the machine holds now.
 - `device.restore` refuses a file that fails the check.
 - The CLI refuses to touch the machine while `.run/studio.pid` names a live
   studio server.

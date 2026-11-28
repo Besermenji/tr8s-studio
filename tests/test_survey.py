@@ -45,3 +45,17 @@ def test_an_empty_slot_is_listed_as_empty_and_never_scored():
     assert r["empty"] and "scores" not in r
     md = survey.report([r, survey.analyse_pattern(load_fixture_pattern(), slot=0)])
     assert "## Empty slots" in md and "8-16" in md.split("## Empty slots")[1]
+
+
+def test_reading_tones_makes_a_new_survey_directory(tmp_path):
+    from tr8s import survey
+
+    class T:
+        def read_blob(self, kind, i, timeout=8):
+            return b"909 Bass1".ljust(16, b" ") + bytes((0, 1)) + bytes(18)
+
+    class Dev:
+        transport = T()
+    path = tmp_path / "survey" / "2026-11-28" / "tones.json"
+    r = survey.read_tones(Dev(), 0, 1, path, sleep=lambda s: None)
+    assert r["read"] == 2 and path.is_file()

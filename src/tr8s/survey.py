@@ -207,6 +207,7 @@ def read_tones(dev, lo: int, hi: int, path, pause: float = 0.3, batch: int = 32,
     from .tones import CATEGORIES
     sleep = sleep or time.sleep
     path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)       # a new survey directory
     known = json.loads(path.read_text()) if path.exists() else {}
     reads, stopped = 0, None
     for i in range(lo, hi + 1):

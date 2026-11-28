@@ -389,13 +389,16 @@ class Device:
     def backup(self, kinds=("pattern", "kit"), lo: int = 0, hi: int = 127,
                progress=None, dirs: dict | None = None, twice: bool = False,
                pause: float | None = None, batch: int | None = None,
-               batch_pause: float | None = None, sleep=time.sleep) -> dict:
+               batch_pause: float | None = None, sleep=time.sleep,
+               resume: bool = False) -> dict:
         """
         Pull slots lo..hi to disk, slowly, stopping at the first bad reply.
 
         Every blob passes `check_blob` before it is written, so a misaligned
-        reply is never kept. A slot whose file is already there and sane is
-        skipped without a read, so a stopped run resumes where it stopped.
+        reply is never kept. Every slot is read and its file replaced, so a
+        backup holds what the machine holds now. With `resume`, a slot whose
+        file is already there and sane is skipped without a read: for carrying
+        on a stopped run, not for refreshing one.
         Files are written whole (temp file, then rename). Returns counts per
         kind and `stopped`: None, or the slot that failed and why.
         """
@@ -411,7 +414,7 @@ class Device:
             saved[kind] = skipped[kind] = 0
             for slot in range(lo, hi + 1):
                 path = d / f"{kind}_{slot:03d}.bin"
-                if path.exists() and check_blob(kind, path.read_bytes()) is None:
+                if resume and path.exists() and check_blob(kind, path.read_bytes()) is None:
                     skipped[kind] += 1
                     continue
                 if reads:

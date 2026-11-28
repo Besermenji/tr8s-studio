@@ -491,12 +491,15 @@ def build(dev, entries: list, survey_dir, pause: float = 1.5, sleep=time.sleep, 
     for e in entries:
         kit = designed[e["index"]][0] if designed and e["index"] in designed else \
             build_kit(src_kits[e["source_kit"]], e)
+        patches = bool(designed) and e["index"] in designed and not fresh_kits
         try:
             current = dev.read_checked("kit", e["kit"], sleep=sleep)
-        except DeviceError:
+        except DeviceError as err:
+            if patches:                      # writing the designed kit whole would drop panel edits
+                return fail("read kit", e, err)
             current = None
         sleep(pause)
-        if current is not None and designed and e["index"] in designed and not fresh_kits:
+        if current is not None and patches:
             kit, what = patch_kit(Kit.from_bytes(current), kit, e.get("kit_design"),
                                   ctrl=bool(e.get("ctrl")))
             if what:
@@ -750,11 +753,19 @@ def sample_donors(survey_dir, tones: dict, avoid=()) -> dict:
 
 
 def design_kits(spec: dict, entries: list, survey_dir) -> dict:
-    """Every slot's new kit, built offline: index -> (Kit, notes)."""
+    """Every slot's new kit, built offline: index -> (Kit, notes). {} when no slot designs one."""
     from .kit import Kit
+    if not any(e.get("kit_design") for e in entries):
+        return {}                                       # plain copies need no tone list or base kit
     d = Path(survey_dir)
+    if "base_kit" not in spec:
+        raise ReworkError("the spec designs kits but names no base_kit")
+    if not (d / "tones.json").is_file():
+        raise ReworkError(f"no tone list at {d / 'tones.json'}: run `tr8s survey --read --kinds tone`")
     tones = json.loads((d / "tones.json").read_text())
     base_file = d / f"kit_{spec['base_kit'] - 1:03d}.bin"
+    if not base_file.is_file():
+        raise ReworkError(f"no survey read of the base kit at {base_file}")
     base = Kit.from_bytes(base_file.read_bytes())
     if base.name.strip() != "DEFAULT":
         raise ReworkError(f"base kit {base_file} is {base.name!r}, expected the blank DEFAULT kit")
@@ -1070,7 +1081,8 @@ def all_tracks(parts: dict) -> dict:
     return out
 
 
-def fm1_push(fplan: dict, letters, save: bool = False, ask=None, log=print) -> list:
+def fm1_push(fplan: dict, letters, save: bool = False, ask=None, log=print,
+             done: list | None = None) -> list:
     """
     Write projects' parts to the FM-1: RAM only (an audition: they play now, gone at power-off),
     or with `save` then saved to their slot, which stops the FM-1's transport and overwrites the
@@ -1080,6 +1092,9 @@ def fm1_push(fplan: dict, letters, save: bool = False, ask=None, log=print) -> l
     All six tracks are written: a track the project does not use gets a silent part (rests, 16
     steps), so nothing left in the FM-1's working memory by an earlier project is saved with
     this one. An audition (RAM only) takes one project: a second would replace the first.
+
+    The record of each project is appended to `done` as it goes (and returned), so a caller
+    that passes its own list still has it when a later project fails.
     """
     from .tools._core import fm1
     from .tools.synth import push
@@ -1087,7 +1102,7 @@ def fm1_push(fplan: dict, letters, save: bool = False, ask=None, log=print) -> l
     if not save and len(letters) != 1:
         raise ReworkError(f"an audition writes one project into the FM-1's working memory, got "
                           f"{', '.join(letters) or 'none'}: name one (--project A)")
-    done = []
+    done = [] if done is None else done
     for letter in letters:
         pj = fplan["projects"].get(letter)
         if pj is None:
@@ -1101,7 +1116,11 @@ def fm1_push(fplan: dict, letters, save: bool = False, ask=None, log=print) -> l
                 log(f"project {letter}: not saved, nothing sent")
                 done.append({"project": letter, "sent": None, "saved": None, "skipped": True})
                 continue
-        r = push(all_tracks(pj["parts"]), project=pj["index"] if save else None)
+        try:
+            r = push(all_tracks(pj["parts"]), project=pj["index"] if save else None)
+        except Exception as e:
+            done.append({"project": letter, "saved": None, "failed": str(e)})
+            raise
         log(f"project {letter}: {r['sent']['frames']} frames sent"
             + (f", saved to slot {letter}" if r.get("saved") else " (RAM only: an audition)"))
         done.append({"project": letter, **r})

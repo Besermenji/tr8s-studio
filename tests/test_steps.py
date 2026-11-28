@@ -185,3 +185,23 @@ def test_the_cue_sheet_and_the_write_list_name_the_steps(tmp_path):
     assert "- Already there: RS flams in A (1 step)" in md
     assert "- Added: RS step 16 in CG: ratchet 1/3, SUB PROB 60 %" in md
     assert any("ratchet 1/3, SUB PROB 60 %" in w for w in rework.writes(entries))
+
+
+def test_a_refused_set_step_changes_nothing():
+    p = _blank()
+    p.set_steps("A", "SD", "...o")
+    before = p.to_bytes()
+    with pytest.raises(PatternError):
+        p.set_step("A", "SD", 3, sub="1/3", prob=55)
+    assert p.to_bytes() == before
+
+
+def test_removing_a_hit_keeps_the_mark_bit():
+    p = _blank()
+    o = _off(p, "B", "RC", 4)
+    p.raw[o:o + 3] = bytes((80, 0x82, 0x40))
+    p.set_step("B", "RC", 4, velocity=0)
+    assert tuple(p.raw[o:o + 3]) == (0, 0x80, 0)
+    p.raw[o:o + 3] = bytes((80, 0x82, 0x40))
+    p.set_steps("B", "RC", "")
+    assert tuple(p.raw[o:o + 3]) == (0, 0x80, 0)
