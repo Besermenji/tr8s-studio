@@ -190,7 +190,8 @@ in SysEx. Kit 48 on screen is index 47 in a dump.
 | `18` | kit number | **[V]** single byte, **1-based** panel numbering |
 | `19` | scale | **[V]** `0`=8th(T) `1`=16th(T) `2`=16th `3`=32nd |
 | `32` | shuffle | **[V]** offset-binary, `0x80` = 0, panel range −128…+127 |
-| `48` | variation mask | **[V]** bitmask of variations A–H holding data; the device **recomputes it on write**, so setting it is unnecessary |
+| `48` | variation mask | **[V]** bitmask of variations A–H holding data; the device **recomputes it on write**, so setting it is unnecessary. **[U]** 8-01, with all eight variations holding data, read `128` and then `1` after the player moved from H to A: the byte may be the selected variation instead |
+| `115` | Master Probability | **[M]** `101 + value` for the panel's −100…+100 % (`152` = +51, read back after setting it on the panel, firmware 3.00); `0` on patterns where it was never set, which plays as 0 |
 
 **[V] Critical:** per-pattern tempo, shuffle and kit are honoured only when the
 matching `[UTILITY] GENERAL` source is `PTN`, not `SYSTEM` (`TempoSrc`,
@@ -219,9 +220,32 @@ Instrument tracks are `t = 0..10` in panel order:
 BD SD LT MT HT RS HC CH OH CC RC
 ```
 
-**[V]** For instrument tracks, byte `+0` is velocity and `+1..+3` are always
-zero. Velocity `0` means the step is off. The generator uses `112` accent,
-`100` normal, `55` ghost.
+### Step bytes — velocity, sub steps, flams, probability
+
+**[V]** Decoded on the panel 2026-11-14 (firmware 3.00, 8-01 variation A, HC): one setting
+at a time, unsaved, then a read diffed against the built pattern. Instrument step:
+
+| Byte | Meaning | Values |
+|---|---|---|
+| `+0` | velocity, exactly the number the display shows (hold the pad, turn ACCENT LEVEL) | `1..127`; `0` = no hit (the display shows `---`) |
+| `+1` | sub step or flam (SUB, and SHIFT+SUB for flam) | `0` none, `1` flam, `2` 1/2, `3` 1/3, `4` 1/4 |
+| `+1` bit 7 | **[U]** a mark on 917 factory steps; not flam, not a sub step (perhaps ALT INST or weak beats) | kept as it is |
+| `+2` low nibble | PROB (long-press the pad, then COPY) | `(100 − %) / 10`: `0` = 100 % (the display's `----`, the default), `10` = 0 % |
+| `+2` high nibble | SUB PROB (long-press the pad, then UTILITY) | the same scale |
+| `+3` | always `0` | |
+
+Measured: PROB 80 / SUB PROB 60 → `0x42`; PROB 30 / SUB PROB 50 → `0x57`; PROB 0 → `0x0A`.
+PROB and SUB PROB move in 10 % steps. A new hit from the panel is velocity `80`; so is
+almost every factory step (28,918 of them). The generator's `112` accent, `100` normal and
+`55` ghost are its own choice. Removing a hit leaves all four bytes `0`.
+
+Factory patterns use all of this: of the 16 set patterns, 12 carry sub steps, flams or
+probability copied from their sources. `survey.step_extras` lists them, and the rework cue
+sheet prints them per pattern.
+
+**[V]** Holding a pad while turning a knob in TR-REC records **motion** on that step: HC step
+5 gained a Tune entry (`+0 = 0x80`, mask `0x80`) that a plain long-press (steps 1 and 9) did
+not make. That entry pins the hit to Tune 0, not the kit's tune.
 
 ### Motion lanes — the same geometry
 
@@ -244,11 +268,10 @@ byte and the mask byte must be written per note.
 **[I]** A step carrying both tune and CTRL motion presumably masks to `0x89`;
 untested.
 
-**[V] The CTRL byte's meaning is not knowable from the blob.** Byte `+0` is
-always Tune, but `+2` holds whatever is assigned to that instrument's CTRL knob
-— Coarse Tune, pan, a send. That assignment lives in system state, not the kit
-(see below), so reading `+2` as semitones is an assumption the caller has to
-supply. Factory patterns do carry CTRL motion that is *not* pitch: interpreting
+**[V] The CTRL byte's meaning is not knowable from the pattern blob.** Byte `+0`
+is always Tune, but `+2` holds whatever is assigned to that instrument's CTRL
+knob — Coarse Tune, pan, a send. That assignment lives in the **kit** (header
+`+284..+295`, see §3), so reading `+2` as semitones needs the kit as well. Factory patterns do carry CTRL motion that is *not* pitch: interpreting
 it as Coarse Tune produces notes like `D#10`.
 
 ### Building a blob
@@ -277,7 +300,7 @@ Within an instrument record:
 | `+6` | pan | **[V]** offset-binary, `0x80` = centre, `0x00` = L127 |
 | `+7` | reverb send | **[V]** 0…255, default `0x80` |
 | `+8` | delay send | **[V]** 0…255, default `0xE0` |
-| `+11` | LFO depth | **[V]** 0…255 |
+| `+11` | LFO depth | **[V]** offset-binary, `0x80` = 0 (no LFO), range −128…+127, as the panel shows it (Owner's Manual p.16). The blank DEFAULT kit holds `0x80` on every instrument, as do 312 of 330 factory instruments. **`0x00` is depth −128, not "off"**: 16 kits written with 0 here on 2026-11-13 pulsed on every instrument on a square, tempo-synced cycle |
 | `+28..+41` | envelope / gain for sample tones | **[M]** not exclusively sample fields: across 839 records on this device, ACB instruments have them set ~43% of the time and sample instruments ~95%, while a blank `----` slot has them all at zero. Individual offsets unidentified; `+37` reads `255` on working sample instruments and looks like gain |
 
 **[V] Level cannot be set from software.** A probe of all 52 bytes found 51
@@ -302,9 +325,25 @@ tone, copy a whole 52-byte record from a working sample instrument first.
 707 `42–43`, 727 `57–58`, 606 `72`. `tr8s_kit.py tones` labels 64 of them by
 reading the six single-machine factory kits.
 
-**[V]** The CTRL knob assignment and `KIT: CTRL Sel` are **not** in the kit
-blob — saving a kit after changing them altered nothing. **[I]** They most
-likely live in the system blob (752 bytes); undecoded.
+**[V] The CTRL knobs live in the kit header** (2026-11-24, #48; an earlier note
+here said they were not in the kit, which was wrong):
+
+| Offset | Field |
+|---|---|
+| `+284` | `KIT: CTRL Sel`, Reference Manual p.29 order: `0` OFF ("the knobs do nothing"), `1` Pan, `2` ReverbSend, `3` DelaySend, `4` LFO Depth, `5` InstFX, `6` User |
+| `+285..+295` | each instrument's own assignment, BD..RC, used when Sel is User |
+
+Assignment codes: `0` `---`, `1`-`5` as above (any tone), `6`-`8` ACB-only
+(`6` = Attack on an ACB kick, read on the panel), then the sample parameters in
+the manual's order: `9` Coarse, `10` Rate, `11` Spread, `12` BitReduce, `13`
+Attack, `14` HoldMode, `15` HoldTime, `16` HoldStep, `17` FltType, `18`
+FltCutoff, `19` FltReso, `20` FltEnvAtk (`9` and `20` read on the panel).
+
+Proof: kit 113 read, Sel set to User and BD to Attack on the panel, read again:
+`+284` 0→6 and `+285` 0→6 moved (the machine also filled the other ten with
+Pan), and the 752-byte system blob did not change. Every factory kit has
+Sel = 6; the blank DEFAULT kit has 0, so a kit built from it has dead knobs.
+`kit.Kit.ctrl_sel` / `set_ctrl` and `rework.ROLE_CTRL` write them.
 
 ---
 
@@ -342,7 +381,8 @@ stored `12`. Presence mask `0x09`. No calibration, no tuning error.
 3. Kit `CTRL Sel = User`: hold `[SHIFT]` + `[KIT]` → `KIT: CTRL` → `Sel`.
 4. **`MOTION [ON]` lit.**
 
-**[V]** Items 2 and 3 are **not** stored in the kit — see above.
+**[V]** Items 2 and 3 are stored in the kit header (`+284..+295`, §3), so
+software can set them.
 
 **[V] `MOTION [ON]` gates playback entirely.** Motion is recorded and stored
 regardless, but silent unless that button is lit. Software cannot set it, so
@@ -362,6 +402,16 @@ arecord -D hw:1,0 -f FLOAT_LE -c 2 -r 96000
 `FLOAT_LE` at 96 kHz is the **only** accepted format. 14 channels are offered,
 giving individual instrument outputs; 2 channels gives the mix. Python's
 `wave` module cannot parse IEEE-float WAVs (format tag 3) — parse manually.
+
+**[V] macOS (2026-11-16, macOS 15.7, Roland's TR-8S driver 1.0.3):** ffmpeg's
+AVFoundation input opens the TR-8S and delivers frames, but every sample is zero,
+the mix included, at the device's 44.1 or 96 kHz. CoreAudio's AudioQueue (the route
+QuickTime takes) gets the real audio. So `tr8s-macrec` (`src/tr8s/macrec.swift`,
+compiled on first use) does the recording. Audio MIDI Setup runs the TR-8S at 96 kHz.
+
+**[V] USB Audio = INDIV** (UTILITY → GENERAL, manual p.45): the 14 inputs are
+1-2 the mix, 3-13 BD, SD, LT, MT, HT, RS, HC, CH, OH, CC, RC, and 14 EXT IN.
+Confirmed by tapping each pad once and finding each hit alone on its channel.
 
 `midi/pitch.py` implements a YIN detector. **Plain autocorrelation does not
 work** — it always peaks at the shortest lag and reports the frequency ceiling.
@@ -401,6 +451,24 @@ Ranked by how much time each cost.
 7. **[V] Level is device-owned**, and **[V] kit writes are not live** while
    pattern writes are.
 
+## Kit tail +960: INST FX
+
+**[M]** The 352 bytes after the instrument records are one 32-byte block per
+instrument, BD..RC, at `960 + i*32` (2026-11-25, #53). Block byte `+0` is the INST FX type and
+fits the Reference Manual's list order (p.34): `0` THRU, `1` HPF, `2` LPF, `3` LPF/HPF,
+`4` H BOOST, `5` L BOOST, `6` L/H BOOST, `7` ISOLATOR, `8` TRANSIENT, `9` COMPRESSOR,
+`10` DRIVE, `11` COMP+DRV, `12` CRUSHER, `13` SATURATOR, `14` FREQ SHIFT, `15` RING MOD,
+`16` SPREAD. The evidence:
+- The Golab hard-techno kits hold `13` on every instrument.
+- The factory drum kits mostly hold `10`.
+- The factory acid kits hold `0` on the kick.
+- The blank DEFAULT kit holds `12` with all parameters zero and sounds clean, which this order doesn't explain.
+
+The parameter bytes (`+5..+22`) are not mapped, and `+23..+31` are always zero.
+[V] Copying a whole block from factory kit 77 "EXPCID" (its LT, type `10`) onto the acid
+voice of six set kits gave a drive the user kept. `rework` does this with a kit design's
+`fx_from`.
+
 ## Kit record: the unidentified bytes, swept
 
 All 43 unidentified offsets in a kit instrument record were swept across nine
@@ -418,6 +486,9 @@ What did move:
 | `+34` | envelope length (decay or hold) | medium |
 | `+37` | filter or tone colour — brightness moves, pitch does not | medium |
 | `+5`, `+28`, `+29` | **selects or switches something.** The sound changes a lot, but not *with* the value | medium |
+
+**[M]** `+5` follows the tone (2026-11-16, kits 113-128): sample tones read `74`-`75`, ACB tones
+`77`-`81`. Five kits written with `104` there for an OH sample read back `75`.
 | `+38` | unclear — something moves, nothing dominates | low |
 
 **[V] `+5`, `+28` and `+29` are not tune parameters**, though the first pass
@@ -538,11 +609,11 @@ by watching the display while the message is sent.
 ## Kit header `+42…+52` — per-instrument fader colour
 
 The TR-8S lights each channel fader a colour, and the colour is saved with the
-kit. **[I]** These eleven bytes are it — one per instrument, in `TRACKS` order,
-values `0..11`.
+kit. **[V]** These eleven bytes are it — one per instrument, in `TRACKS` order,
+values `0..11`. Confirmed on the panel 2026-11-13 (firmware 3.00): kit 113,
+written with `0..10` on BD..RC, lit eleven different faders in that order.
 
-Identified statistically rather than by watching the panel, so the reasoning
-matters:
+First identified statistically, by this reasoning:
 
 - Across 128 factory kits it is the only run of exactly eleven consecutive
   bytes sharing a small palette.
@@ -554,11 +625,14 @@ matters:
 - A demo kit (`Last Step DEMO`) carries a visibly custom scheme,
   `[7,7,0,1,1,6,7,8,8,6,5]`.
 
-**[U] The palette is not confirmed.** Which index lights which colour has never
-been checked against the machine — the names in `kit.COLOUR_NAMES` are labels
-fitted to the default scheme and to product photography, nothing stronger.
-Kit 125 has been written with indices `0..10` across the eleven instruments, so
-looking at that kit on the panel settles the whole mapping in one glance.
+**[V] The palette, indices 0-10, read off the faders by eye:**
+
+| 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| red | orange | yellow | light green | green | light blue | blue | dark blue | purple | pink | light pink |
+
+**[U]** Index 11, which a blank `DEFAULT` kit carries on every fader, is not
+yet named from the panel. `kit.COLOUR_NAMES` holds "white" as a placeholder.
 
 A second eleven-byte run at `+285…+295` also varies per instrument, with a
 wider range (`0..35`). **[U]** Unidentified.
@@ -653,6 +727,10 @@ To move to pattern *n*, send three DT1 messages: `currentPattern = n`,
 `nextPattern = n`, and `patternSelect` as the four nibbles of `1 << (n % 16)`
 — a bitmask of which pad in the bank is lit. **[V]** Sending only the first
 does not move it.
+
+**[V] `currentKit` alone does not move the machine** (2026-11-24, kit 74
+sent while on 8-01: the panel stayed on kit 113). Switching kits stays a
+panel move until the missing companion write is found.
 
 **[V] These are write-only.** An RQ1 to any of them returns nothing, which is
 why sweeping for a readable "current pattern" found nothing: it is not that the

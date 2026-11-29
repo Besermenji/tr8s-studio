@@ -65,24 +65,32 @@ def _track_seed(seed: int, track: int) -> int:
 def build_parts(style: str, key: str = "C minor", energy: float | None = None,
                 seed: int = 0, length: int = 16, overrides: Mapping | None = None) -> dict:
     """
-    {track: Part} for a style. `overrides` maps a track to `(shape, engine)`,
-    or to None to drop that track.
+    {track: Part} for a style. `overrides` maps a track to `(shape, engine)` or
+    `(shape, engine, extra)`, where `extra` may hold `root` (the part's register, e.g. "A1")
+    and `rhythm` ((pulses, rotate), a Euclidean placement), or to None to drop that track.
+    With `style` None there is no voicing underneath: the parts are the overrides alone.
     """
-    if style not in VOICING:
+    if style is not None and style not in VOICING:
         raise ValueError(f"unknown style {style!r}; have {', '.join(VOICING)}")
-    plan = {t: (shape, eng) for t, shape, eng in VOICING[style]}
+    plan = {t: (shape, eng, {}) for t, shape, eng in VOICING.get(style, [])}
     for t, v in (overrides or {}).items():
         if v is None:
             plan.pop(t, None)
         else:
-            plan[t] = tuple(v)
+            v = tuple(v)
+            plan[t] = (v[0], v[1], dict(v[2]) if len(v) > 2 and v[2] else {})
     out = {}
-    for t, (shape, eng) in sorted(plan.items()):
+    for t, (shape, eng, extra) in sorted(plan.items()):
         if not 0 <= t < TRACKS:
             raise ValueError(f"track {t} is outside 0..{TRACKS - 1}")
         if eng not in ENGINE_INDEX:
             raise ValueError(f"unknown engine {eng!r}; have {', '.join(ENGINE_INDEX)}")
-        out[t] = generate(shape, key=key, energy=energy, seed=_track_seed(seed, t), length=length, engine=eng)
+        unknown = set(extra) - {"root", "rhythm"}
+        if unknown:
+            raise ValueError(f"track {t}: unknown part settings {sorted(unknown)}; have root, rhythm")
+        rhythm = tuple(extra["rhythm"]) if extra.get("rhythm") is not None else None
+        out[t] = generate(shape, key=key, energy=energy, seed=_track_seed(seed, t), length=length,
+                          engine=eng, root=extra.get("root"), rhythm=rhythm)
     return out
 
 
@@ -253,6 +261,14 @@ def song_frame(rows) -> bytes:
     return frame(CMDS["SONG"], args)
 
 
+def song_clear_frame() -> bytes:
+    """
+    The op 5 request that empties the chain: count 0, which editor.c accepts (an empty chain is
+    valid). A save after it keeps no song, so a plain loop never carries the last track's song.
+    """
+    return frame(CMDS["SONG"], [SONG_OPS["set"], 0])
+
+
 def parse_song(reply: bytes) -> dict:
     """
     A SONG reply (args after the command): op, rc, count, running, row, remaining, then `count` rows
@@ -276,6 +292,21 @@ def parse_song(reply: bytes) -> dict:
 ENTER = {"drone": 0.0, "pad": 0.0, "bass": 0.5, "stab": 0.55, "arp": 0.6, "acid": 0.65, "lead": 0.85}
 BREAK_HOLDS = ("drone", "pad")
 STEPS_PER_BAR = 16
+
+
+def arc_plays(parts, energy: float = 0.6) -> list:
+    """
+    Which parts play in each ARC variation: [(variation, role, energy, [track...])]. The one rule
+    behind both the FM-1's song sections and the cue sheet's hand cues for a track without them.
+    """
+    tracks = _as_tracks(parts)
+    out = []
+    for variation, role, level in ARC:
+        e = arc_energy(level, energy)
+        plays = [t for t, p in sorted(tracks.items())
+                 if e >= ENTER.get(p.shape, 0.0) and (role != "break" or p.shape in BREAK_HOLDS)]
+        out.append((variation, role, e, plays))
+    return out
 
 
 def song_sections(parts, energy: float = 0.6, bars: int = 16) -> list:
@@ -303,10 +334,7 @@ def song_sections(parts, energy: float = 0.6, bars: int = 16) -> list:
     if loops > 16:
         raise ValueError(f"{bars} bars is {loops} passes of a {length}-step part; a section holds at most 16")
     out = []
-    for variation, role, level in ARC:
-        e = arc_energy(level, energy)
-        plays = [t for t, p in sorted(tracks.items())
-                 if e >= ENTER.get(p.shape, 0.0) and (role != "break" or p.shape in BREAK_HOLDS)]
+    for variation, role, e, plays in arc_plays(tracks, energy):
         # a section nobody plays holds a bar at a time (the FM-1 counts one bar when every lane is silent)
         passes = loops if plays else bars
         last = out[-1] if out else None

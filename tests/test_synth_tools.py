@@ -529,9 +529,34 @@ def test_arrange_with_no_project_builds_the_sections_and_sends_nothing(wired, fm
     assert fm1.sent == [] and r["synth"]["sections"]
 
 
-def test_without_arrange_no_song_is_sent(wired, fm1):
+def test_without_arrange_the_chain_is_emptied_before_the_save(wired, fm1):
+    fm1.chain = [[0, 4, 4, 4, 4, 4, 2]]                 # a song left in RAM by an earlier load
     r = tools.call("track.create", {"slot": 0, "style": "dub", "seed": 1, "synth": {"project": 2}})
-    assert mt.CMDS["SONG"] not in cmds(fm1) and "sections" not in r["synth"]
+    songs = [f for f in frames_of(fm1) if f[4] == mt.CMDS["SONG"]]
+    assert mt.song_clear_frame() in songs               # op 5, count 0: no rows are ever sent
+    order = cmds(fm1)
+    assert order.index(mt.CMDS["SONG"]) < order.index(mt.CMDS["PROJECT"]) == len(order) - 1
+    assert fm1.slots[2] == [] and "sections" not in r["synth"]
+
+
+def test_a_plain_save_while_playing_with_no_song_needs_no_clear(wired, fm1):
+    fm1.playing = True                                  # the FM-1 refuses a song change while it plays
+    r = tools.call("track.create", {"slot": 0, "style": "dub", "seed": 1, "synth": {"project": 2}})
+    assert "synth_error" not in r and r["synth"]["saved"]["project"] == 2
+    assert mt.song_clear_frame() not in frames_of(fm1)
+
+
+def test_a_plain_track_after_an_arranged_one_keeps_no_song(wired, fm1):
+    tools.call("track.create", {"slot": 0, "style": "dub", "seed": 1,
+                                "synth": {"project": 0, "arrange": True}})
+    tools.call("track.create", {"slot": 5, "style": "acid", "seed": 2, "synth": {"project": 1}})
+    assert fm1.slots[0] and fm1.slots[1] == []
+
+
+def test_an_audition_without_a_project_leaves_the_chain_alone(fm1):
+    fm1.chain = [[0, 4, 4, 4, 4, 4, 2]]
+    tools.call("synth.send", {"style": "dub", "seed": 1})
+    assert mt.CMDS["SONG"] not in cmds(fm1) and fm1.chain == [[0, 4, 4, 4, 4, 4, 2]]
 
 
 def test_a_busy_fm1_gives_a_readable_error_and_saves_nothing(wired, monkeypatch):
@@ -570,3 +595,13 @@ def test_the_library_refuses_an_arrangement_that_cannot_be_built(wired, library)
     with pytest.raises(ToolError):
         tools.call("library.save", {"slot": 0, "name": "bad", "style": "dub", "key": "D minor", "synth": block})
     assert not list(library.glob("*.json"))
+
+
+def test_overrides_carry_a_register_and_a_rhythm():
+    from tr8s.tools.synth import build
+    parts = build(None, "A minor", None, 3, 16,
+                  {"1": {"shape": "bass", "engine": "DUALVCO", "root": "A1", "rhythm": [4, 2]}})
+    assert list(parts) == [1] and parts[1].root == "A1"
+    assert [i for i, s in enumerate(parts[1].steps) if s.sounding] == [2, 6, 10, 14]
+    with pytest.raises(ToolError, match="rhythm"):
+        build(None, "A minor", None, 3, 16, {"1": {"shape": "bass", "engine": "DUALVCO", "rhythm": 4}})

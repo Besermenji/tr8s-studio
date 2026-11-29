@@ -173,9 +173,8 @@ writing worked, the recorded patterns were replaced with byte-exact ones.
 - Kit record bytes `+5`, `+9`, `+10` and most of `+12..+27`.
 - Which of `+28..+41` is which sample parameter — only that `+37` looks like
   gain and that they must be copied wholesale.
-- The CTRL knob assignment and `KIT: CTRL Sel` are **not** in the kit blob.
-  They are probably in the 752-byte system blob; a baseline of it is saved in
-  the data directory, so one diff would settle it.
+- CTRL assignment codes `6`-`8` on ACB tones other than the kick, and `21`
+  and up.
 - The last two of the ten variation blocks (believed to be fill-ins).
 
 ## The CTRL byte is not pitch just because I write pitch to it
@@ -188,7 +187,7 @@ Nothing was wrong with the decode. Byte `+2` really does hold Coarse Tune when
 Coarse Tune is what's assigned to that instrument's CTRL knob. The bug was that
 I only ever *wrote* CTRL, always as tune, and then read it back the same way.
 Factory patterns use CTRL for pan and for sends, and the assignment lives in
-system state that isn't in the kit blob — so software cannot check.
+the kit header (`+284..+295`), so the kit has to be read to know.
 
 Export now emits raw values for CTRL motion unless the caller passes
 `ctrl_is_coarse_tune`. Byte `+0` is always Tune, so fine motion still exports
@@ -806,10 +805,11 @@ three ways with clock and notes between the parts. Do not rely on the whole
 messages; they are what one macOS version did.
 
 Fan-out. Two clients opened on `TR-8S` each received every message. On Linux a
-second reader splits the rawmidi stream and garbles both; here it does not. So
-the "run one program at a time" advice is a rawmidi fact, `firmware_retry`
-words its garbled-reply error by backend, and the self-test's `fuser` guard
-runs only for rawmidi.
+second reader splits the rawmidi stream and garbles both. Here each reader gets
+both programs' replies, which corrupts bulk reads in a different way (see "The
+Mac backup of 2026-11-13" below). So "run one program at a time" holds on both
+backends. `firmware_retry` words its garbled-reply error by backend, and the
+self-test's `fuser` guard runs only for rawmidi.
 
 The hang. `MidiIn.close_port()` holds the GIL while CoreMIDI's
 `MIDIPortDispose` waits for a Python callback that is already running, and
@@ -822,3 +822,120 @@ time. The same hang can happen when a `MidiIn` with a callback is garbage
 collected at interpreter exit, so the backend registers an `atexit` close and
 `close()` is safe to call twice. Anything that tears down a callback-mode
 port should be tried against a machine that is playing, not an idle one.
+
+## The Mac backup of 2026-11-13 was misaligned in every file, and nothing noticed
+
+A full `device.backup` on macOS wrote 128 pattern files of the right length,
+and every one is wrong. Each starts with a header of zeros followed by step
+bytes (`50 00 00 00` is a velocity-80 step), so each reply was taken up
+mid-stream. 103 of the 128 files are distinct, so this is not one repeated
+blob. It is real data from the wrong places.
+
+The cause is the fan-out described above, which works against us here.
+CoreMIDI gives every client a copy of every message. The studio server was
+running on the same port and reads the current pattern every ~2.5 s while
+the machine is stopped. Its replies reached the backup's reader as well, and
+`read_blob` accepts any DT1 at a data-chunk address without knowing whose
+request it answers. So the two streams were interleaved. On Linux a second
+reader *splits* the stream. On macOS it *duplicates* it. Both corrupt reads,
+in different ways, so "one program on the port" is a rule on both systems
+after all. The same day, long back-to-back runs (about 150 reads, no pause)
+stopped the machine answering until a power cycle.
+
+What changed:
+
+- `check_blob` refuses a blob whose header is impossible: a name that is not
+  text, a tempo outside 40-300, a kit byte outside 1-128, a scale above 3, or
+  a kit tone past 1023. Length was the only check before, and a misaligned
+  reply has the right length. Every file of the corrupt backup fails the new
+  check, and a test confirms it wherever that backup is present.
+- `Device.read_checked` uses it, and can read twice and require identical
+  bytes for anything a build starts from.
+- `Device.backup` reads one slot at a time, pauses 1 s after each read and
+  10 s after every 8, never writes a blob that fails the check, stops at the
+  first missing or bad reply and says which slot. With `resume` (`tr8s backup
+  --resume`, and `tr8s survey --read`) it skips files already there and sane, so
+  a stopped run resumes; without it every slot is read again, so a backup holds
+  what the machine holds now.
+- `device.restore` refuses a file that fails the check.
+- The CLI refuses to touch the machine while `.run/studio.pid` names a live
+  studio server.
+
+Later the same day, with only one program on the port and every read paced, a
+reply was still dropped now and then: four single misses in about 250 reads,
+twice right after a burst of saves. Each time the machine answered the very
+next request. So `read_checked` asks once more after 2 s when a reply is
+*missing*; a second silence stops as before, and a *wrong* reply is never
+retried.
+
+**A blob of the right length is not a blob of the right content.** Check
+what can be checked (here, the header) before keeping anything, and stop at
+the first doubt instead of saving 128 bad files.
+
+## Probability and ratchets were in the blob all along, in bytes we called "always zero"
+
+PROTOCOL.md said a step's bytes `+1..+3` are always zero. They were zero in every
+pattern this project generated, so nobody looked at the factory ones: 1,067 factory
+steps carry non-zero `+1`/`+2`, and 12 of the 16 patterns in the poly-acid set do.
+
+Decoding them took five panel edits and five reads (2026-11-14, docs/PROTOCOL.md §2,
+"Step bytes"). Two things made it slower than it needed to be:
+
+- **What the player remembers setting is not always what the machine took.** Two steps
+  reported as 1/4 and 1/3 were both stored as 1/2, and one round of three edits never
+  landed at all. One change per read, and a plain hit as a control ("does the read see
+  anything?"), sorted it out.
+- **A guess fitted to factory values alone was half wrong.** `+1 = 128` on 917 factory
+  steps looked like flam; the panel's flam is `1`, and the 128 is still unknown. The
+  `+2 = 128` that looked like a flag is just SUB PROB 20 %.
+
+**When the docs call bytes "always zero", check that against content the project did not
+write.** And settle each byte with a value someone set on purpose, read straight back.
+
+## A silent recording is not proof of a silent machine
+
+On 2026-11-16 every capture of the TR-8S on the Mac came back as pure zeros, 14 channels,
+the mix included, while the pattern played. It was not the TR-8S, the cable or the
+permission: QuickTime's meter moved on the same input. ffmpeg's AVFoundation input gets
+zeros from Roland's driver on macOS 15, and CoreAudio's AudioQueue gets the audio, so the
+Mac now records through `tr8s-macrec` (PROTOCOL.md §5).
+
+What found it fast: rule out the cheap layers in order. Is the file exact zeros or just
+quiet? Does another input record through the same program? Does another program record
+through the same input? Two earlier symptoms had pointed the same way and were read as
+timing: a 40 s recording that came out 37 s long, and one that hung.
+
+## Change what the spec names, nothing more
+
+`rework` built every kit from the blank base kit plus the spec, and every pattern from its
+source plus the spec. That erases whatever the player changed on the panel since the set
+was built, and the player works on these patterns between builds. Two things now go the
+other way round:
+
+- **A designed kit is the machine's kit with the spec applied** (`patch_kit`): a new tone
+  takes a new record, a kept tone gets only the spec's fields, and the rest stays.
+  `--fresh-kits` builds whole kits again.
+- **`--steps-only` puts the spec's step settings and Master Probability on the pattern the
+  machine holds now.**
+
+A read-and-compare first is cheap. It found five kits whose OH byte `+5` differed from the
+design, and those kits got only their RS record. And one change, then listen: the player
+judges a voice heard on its own, not a kit changed all at once.
+
+
+## "Not in the kit" rested on one save, and the kits paid for it
+
+The CTRL knobs did nothing on all 16 set kits. The docs said the CTRL
+assignment was not in the kit blob, because saving a kit after changing it once
+"altered nothing", so nobody looked there. It is in the kit header: `+284` is
+`KIT: CTRL Sel` and `+285..+295` the per-instrument assignment. The blank
+DEFAULT kit, which the set kits were built from, has Sel = OFF; every factory
+kit has User.
+
+What found it was a diff of what was already on disk: twelve header bytes that
+were zero in DEFAULT and set in all sixteen factory kits. The manual's list
+order then named the codes from two panel readings, and one read, panel change
+and read again proved it. The "system blob baseline" the old note relied on did
+not exist on disk either. A negative result from one test is a lead, not a
+fact. Check it against what the factory content already shows before building
+on it.
