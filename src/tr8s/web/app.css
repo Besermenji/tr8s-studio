@@ -365,7 +365,21 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   background: var(--bg-sunken);
   border: 1px solid var(--grid-line); border-radius: var(--radius);
   overflow: hidden;
+  cursor: default;
 }
+.fader[data-hint]::after {
+  content: attr(data-hint);
+  position: absolute; left: 50%; bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 2px 6px; border-radius: var(--radius);
+  background: var(--bg-raised, var(--bg)); color: var(--fg);
+  border: 1px solid var(--grid-line);
+  font-size: 9px; line-height: 1.3; letter-spacing: .02em;
+  white-space: nowrap; pointer-events: none; z-index: 20;
+  opacity: 0; transition: opacity .12s ease;
+}
+.fader[data-hint]:hover::after,
+.fader[data-hint].hint-open::after { opacity: 1; }
 /* the TR-8S lights each fader its own colour, saved with the kit */
 .fader .lit-strip {
   position: absolute; left: 2px; right: 2px; bottom: 2px;
