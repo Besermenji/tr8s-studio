@@ -192,7 +192,7 @@ ROLE_NAMES = {"kick": "red", "snare": "orange", "acid": "yellow", "odd1": "light
 
 # Bars per route step. 16 patterns of about 140 bars each come to roughly 70 minutes.
 ROUTE_BARS = {"intro": 16, "main": 16, "break (no kick)": 16, "break (mute the kick)": 16,
-              "drop": 32, "peak": 16, "breather (no kick)": 8}
+              "drop": 32, "peak": 16, "breather (no kick)": 8, "lead-out": 8}
 
 REWORK_RIG = [
     "TR-8S only, no laptop. The set is bank 8: hold PTN SELECT, press pad 8, release, then pads 1-16 are the set.",
@@ -278,7 +278,11 @@ def _voices(e: dict) -> list:
     by_role = {}
     for inst, role in e["roles"].items():
         by_role.setdefault(role, []).append(inst)
-    if "acid" in by_role and not set(by_role["acid"]) & set(e.get("tune_lines") or []):
+    scratch = e.get("from_scratch")
+    if scratch and "acid" in by_role and not set(by_role["acid"]) & set(e.get("sounding") or []):
+        inst = ", ".join(by_role["acid"])
+        out.append(f"{inst} (yellow) is silent until its 808 line is written.")
+    elif "acid" in by_role and not set(by_role["acid"]) & set(e.get("tune_lines") or []):
         inst = ", ".join(by_role["acid"])
         out.append(f"**Bass voice (yellow fader): {inst}.** No recorded line: it plays the pattern's hits at "
                    f"one pitch. With {inst}'s CTRL on the filter cutoff (setup), opening it slowly over a "
@@ -286,9 +290,13 @@ def _voices(e: dict) -> list:
     elif "acid" in by_role:
         from .rework import is_sweep
         inst = ", ".join(by_role["acid"])
-        what = ("a recorded TUNE-knob sweep in Fine Tune motion (off the semitone grid, so in no key: "
-                "the FM-1 plays no melody against it)" if is_sweep(e.get("tune_offsets") or [])
-                else "a recorded line in Fine Tune motion")
+        if scratch:
+            what = "an 808 line written in Fine Tune motion"
+        elif is_sweep(e.get("tune_offsets") or []):
+            what = ("a recorded TUNE-knob sweep in Fine Tune motion (off the semitone grid, so in no key: "
+                    "the FM-1 plays no melody against it)")
+        else:
+            what = "a recorded line in Fine Tune motion"
         out.append(f"**Acid voice (yellow fader): {inst}.** It plays {what}, so its "
                    f"CTRL knob is free: with {inst}'s CTRL on the filter cutoff (setup) it is the squelch. "
                    "Ride DECAY with it. Mute it for 8 bars and bring it back on a 1.")
@@ -300,7 +308,20 @@ def _voices(e: dict) -> list:
     return out
 
 
+def _no_fills(e: dict) -> bool:
+    """A from-scratch slot's two fill-in blocks are never written: MANUAL TRIG and AUTO FILL IN
+    would play silence."""
+    return bool(e.get("from_scratch"))
+
+
+FILL_SCATTER = ("this pattern's fill-ins are empty. For a fill, set FILL IN type to SCATTER (hold MANUAL TRIG "
+                "and turn the knob for the depth): a stutter of the loop, made by the machine.")
+
+
 def _transition(e: dict, nxt: dict | None) -> list:
+    lead = next((r["variation"] for r in e.get("route") or [] if r["role"] == "lead-out"), None)
+    if nxt is None and lead:
+        return [f"Last pattern. The route ends on its lead-out, {lead}: let it ring and press STOP on a 1."]
     if nxt is None:
         return ["Last pattern. Let the route end on its lightest variation, mute the **red** kick fader's "
             "track (MUTE, then BD), let the hats and reverb ring for 8 bars, press STOP on a 1."]
@@ -312,6 +333,9 @@ def _transition(e: dict, nxt: dict | None) -> list:
                 "MUTE the kick (and the snare) for the last 8 bars so only hats, toms and tails play; press the "
                 f"next pad in the last bar. The new tempo arrives with nothing to compare it to. Unmute on the "
                 f"first 1 of {nxt['panel']}, or wait for its intro to bring the kick back."]
+    if _no_fills(e):
+        return [head, f"No MANUAL TRIG fills: {FILL_SCATTER} Then hold PTN SELECT and press the next pad "
+                "during the final bar. Keep the kick running across the switch."]
     return [head, "In the last 16 bars: send a fill (MANUAL TRIG) every 8 bars, then hold PTN SELECT and press "
             "the next pad during the final bar. Keep the kick running across the switch."]
 
@@ -378,6 +402,7 @@ def _fm1_block(slot: dict, project: dict | None, first: bool) -> list:
 def render_rework(spec: dict, entries: list, built_on, fm1: dict | None = None) -> str:
     """The printable cue sheet for a set built by `tr8s rework`, with the FM-1 when `fm1` is
     `rework.fm1_plan`'s result."""
+    from .rework import made_from
     slots = {s["panel"]: s for s in fm1["slots"]} if fm1 else {}
     projects = fm1["projects"] if fm1 else {}
     total_bars = 0
@@ -389,7 +414,8 @@ def render_rework(spec: dict, entries: list, built_on, fm1: dict | None = None) 
         total_min += m
         total_bars += bars
         row = [e["index"], e["panel"], e["name"], e["role"], f"{e['bpm']:g}", e["kit_panel"],
-               f"{e['source_panel']} {e['source_name']}", f"{m:.1f}"]
+               made_from(e) if e.get("from_scratch") else f"{e['source_panel']} {e['source_name']}",
+               f"{m:.1f}"]
         if fm1:
             s = slots[e["panel"]]
             p = projects.get(s["project"])
@@ -429,10 +455,12 @@ def render_rework(spec: dict, entries: list, built_on, fm1: dict | None = None) 
     for i, e in enumerate(entries):
         nxt = entries[i + 1] if i + 1 < len(entries) else None
         rows, bars = _route_rows(e)
+        made = made_from(e) if e.get("from_scratch") else (
+            f"made from {e['source_panel']} {e['source_name']} ({e['source_tempo']:g} BPM, kit "
+            f"{e['source_kit_panel']})")
         out += [f"## {e['index']}. {e['name']} · pad {e['panel']} · kit {e['kit_panel']}", "",
-                f"{e['role']} · {e['bpm']:g} BPM · energy {e.get('energy', '—')} · made from "
-                f"{e['source_panel']} {e['source_name']} ({e['source_tempo']:g} BPM, kit "
-                f"{e['source_kit_panel']}) · about {_mins(bars, e['bpm']):.1f} min", ""]
+                f"{e['role']} · {e['bpm']:g} BPM · energy {e.get('energy', '—')} · {made} · about "
+                f"{_mins(bars, e['bpm']):.1f} min", ""]
         if e.get("notes"):
             out += [e["notes"], ""]
         if e.get("kit_design"):
@@ -458,13 +486,30 @@ def render_rework(spec: dict, entries: list, built_on, fm1: dict | None = None) 
             out += ["### Steps", ""] + [f"- {x}" for x in steps] + [""]
         if s is not None:
             out += _fm1_block(s, p, s["first_of_project"])
-        out += ["### Moves", "",
-                "- **Intro:** mute everything but the kick and one hat; unmute a voice every 8 bars.",
-                "- **Main:** AUTO FILL IN on (16 bars). Ride the ACCENT knob up over 16 bars before the break.",
+        roles_in_route = {r["role"]: r["variation"] for r in e["route"]}
+        if e.get("intro"):
+            intro = (f"- **Intro:** {e['intro']} opens the route. Let it run, unmute a voice every 8 bars, "
+                     "and bring the first main in on a 1.")
+        else:
+            intro = "- **Intro:** mute everything but the kick and one hat; unmute a voice every 8 bars."
+        if _no_fills(e):
+            main = ("- **Main:** leave AUTO FILL IN off: " + FILL_SCATTER + " Ride the ACCENT knob up over 16 "
+                    "bars before the break.")
+            drop = ("- **Drop:** MASTER FX off on the 1, everything unmuted. With FILL IN type SCATTER, "
+                    "MANUAL TRIG on the bar before.")
+        else:
+            main = "- **Main:** AUTO FILL IN on (16 bars). Ride the ACCENT knob up over 16 bars before the break."
+            drop = "- **Drop:** MASTER FX off on the 1, everything unmuted, MANUAL TRIG on the bar before."
+        out += ["### Moves", "", intro, main,
                 "- **Break:** the kick is out (or MUTE it). Open the REVERB level, throw the DELAY on the snare "
                 "(raise DELAY LEVEL for one bar, then back). MASTER FX on with a filter for the last 8 bars: "
                 "sweep the MASTER FX CTRL knob up into the drop.",
-                "- **Drop:** MASTER FX off on the 1, everything unmuted, MANUAL TRIG on the bar before.",
-                "- **Peak:** chain two peak variations (hold one, press the other) for 2-bar phrases.",
-                "", "### Out", ""] + [f"- {x}" for x in _transition(e, nxt)] + [""]
+                drop,
+                "- **Peak:** chain two peak variations (hold one, press the other) for 2-bar phrases."]
+        if "lead-out" in roles_in_route:
+            lo = roles_in_route["lead-out"]
+            end = ("let it ring and press STOP on a 1." if nxt is None
+                   else "press the next pad during its final bar.")
+            out += [f"- **Lead-out:** {lo} closes the route for 8 bars: press it from the last peak, then {end}"]
+        out += ["", "### Out", ""] + [f"- {x}" for x in _transition(e, nxt)] + [""]
     return "\n".join(out).rstrip() + "\n"

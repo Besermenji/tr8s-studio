@@ -1052,169 +1052,110 @@
   },
   {
    "slot": "8-08",
-   "source": "5-05",
+   "source": "6-15",
    "bpm": 140,
-   "energy": 0.3,
-   "label": "INTERLUDE",
-   "role": "Light interlude",
-   "notes": "Toms on 6- and 3-step cycles become a melodic polyrhythm: kalimba, mallet and udu. Bring the kick back on a 1 before 8-09.",
+   "energy": 0.6,
+   "label": "TRAP ACID",
+   "role": "Mood lift: trap acid",
+   "notes": "Half-time trap: snare on beat 3 with a soft clap under it. A is hats and a shout, no kick; H leads out into 8-09 with the kick back.",
+   "acid": "LT",
+   "intro": "A",
+   "lead_out": "H",
    "kit": {
     "BD": {
      "tone": "808 Bass1 Long",
      "decay": 140
     },
     "SD": {
-     "tone": "808 Snare1",
-     "decay": 110,
-     "reverb": 60
+     "tone": "Trap Snare"
     },
     "LT": {
-     "tone": "Kalimba Mid",
-     "decay": 150,
-     "reverb": 90,
-     "delay": 60
+     "tone": "Sustnd808Bs"
     },
     "MT": {
-     "tone": "Tropical Mallet",
-     "decay": 150,
-     "reverb": 90
+     "tone": "DA VT Hey"
     },
     "HT": {
-     "tone": "Udu Pot Short",
-     "decay": 130,
-     "reverb": 60
+     "tone": "Hoo!"
     },
     "RS": {
-     "tone": "808 Rim Shot",
-     "decay": 100
+     "tone": "808 Rim Shot"
     },
     "HC": {
-     "tone": "808 Finger Snap",
-     "decay": 110,
-     "reverb": 70
+     "tone": "808 Hand Clap"
     },
     "CH": {
-     "tone": "808 Closed HH",
-     "decay": 70
+     "tone": "808 Closed HH"
     },
     "OH": {
-     "tone": "808 Open HH",
-     "decay": 110
+     "tone": "808 Open HH"
     },
     "CC": {
-     "tone": "Udu Pot Mute",
-     "decay": 110,
-     "reverb": 50
+     "tone": "808 Cymbal"
     },
     "RC": {
-     "tone": "626 Ride Cup",
-     "decay": 100,
-     "reverb": 40
+     "tone": "DA VP Move"
     }
    },
    "fm1": {
     "project": "B",
     "plays": {
+     "A": [],
      "B": [],
+     "C": [],
+     "D": [],
+     "E": [],
      "F": [],
      "G": [],
-     "D": [],
-     "C": [],
-     "H": [],
-     "A": [],
-     "E": []
+     "H": []
     },
     "load": "C"
    },
-   "steps": [
-    {
-     "vars": "ABCDEFGH",
-     "inst": "CH",
-     "steps": [
-      15
-     ],
-     "prob": 70
+   "beat": {
+    "A": {
+     "CH": "x.x.x.x.x.x.x.x.",
+     "HT": "............x..."
     },
-    {
-     "vars": "ABCDEFGH",
-     "inst": "CH",
-     "step": 7,
-     "velocity": 100
+    "B": {
+     "BD": "x......x..x.....",
+     "SD": "........x.......",
+     "HC": "........o.......",
+     "CH": "x.x.x.x.x.x.x.x."
     },
-    {
-     "vars": "DH",
-     "inst": "RS",
-     "step": 15,
-     "velocity": 100
+    "C": {
+     "BD": "x..x......x.....",
+     "SD": "........x.......",
+     "HC": "........o.......",
+     "CH": "xoxoxoxoxoxoxoxo"
     },
-    {
-     "vars": "ADEH",
-     "inst": "LT",
-     "step": 7,
-     "velocity": 100
+    "D": {
+     "SD": "........x.......",
+     "HC": "........o.......",
+     "CH": "x.x.x.x.x.x.x.x."
     },
-    {
-     "vars": "BF",
-     "inst": "LT",
-     "step": 15,
-     "velocity": 100
+    "E": {
+     "BD": "x......x..x...x.",
+     "SD": "........x.......",
+     "HC": "........o.......",
+     "CH": "xoxoxoxoxoxoxoxo"
     },
-    {
-     "vars": "CG",
-     "inst": "LT",
-     "step": 11,
-     "velocity": 100
+    "F": {
+     "BD": "x..x...x..x...x.",
+     "SD": "........x.......",
+     "HC": "........o.......",
+     "CH": "xoxoxoxoxoxoxoxo"
     },
-    {
-     "vars": "ADEH",
-     "inst": "MT",
-     "step": 11,
-     "velocity": 100
+    "G": {
+     "BD": "x..x...x.xx...x.",
+     "SD": "........x.......",
+     "HC": "........o.......",
+     "CH": "xoxoxoxoxoxoxoxo"
     },
-    {
-     "vars": "BF",
-     "inst": "MT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "CG",
-     "inst": "MT",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "AE",
-     "inst": "HT",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "BF",
-     "inst": "HT",
-     "step": 11,
-     "velocity": 100
-    },
-    {
-     "vars": "CG",
-     "inst": "HT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "DH",
-     "inst": "HT",
-     "step": 3,
-     "velocity": 100
-    },
-    {
-     "vars": "ABCDEFGH",
-     "inst": "CC",
-     "step": 15,
-     "velocity": 100
+    "H": {
+     "BD": "x..x......x.....",
+     "CH": "x.x.x.x.x.x.x.x."
     }
-   ],
-   "master_prob": -20
+   }
   },
   {
    "slot": "8-09",
@@ -2260,6 +2201,10 @@
    {
     "slot": "8-15",
     "inst": "MT"
+   },
+   {
+    "slot": "8-08",
+    "inst": "LT"
    }
   ],
   "roots": {},

@@ -1,6 +1,6 @@
 # Set: poly-acid
 
-Built 2026-11-25 by `tr8s rework` · 16 patterns · about 66 minutes · bank 8, kits 113-128
+Built 2026-11-29 by `tr8s rework` · 16 patterns · about 66 minutes · bank 8, kits 113-128
 
 ## Rig
 
@@ -45,7 +45,7 @@ Built 2026-11-25 by `tr8s rework` · 16 patterns · about 66 minutes · bank 8, 
 | 5 | 8-05 | 05 POLY ACID | Build: acid on 3-cycles | 136 | 117 | 5-10 Hopes and Fears | 4.2 |
 | 6 | 8-06 | 06 PEAK1 APP | Peak 1: approach | 138 | 118 | 7-06 Senses | 4.2 |
 | 7 | 8-07 | 07 PEAK 1 | Peak 1 | 140 | 119 | 4-11 Club Internatnal | 4.1 |
-| 8 | 8-08 | 08 INTERLUDE | Light interlude | 140 | 120 | 5-05 Shining Dream | 4.1 |
+| 8 | 8-08 | 08 TRAP ACID | Mood lift: trap acid | 140 | 120 | written from scratch on the empty 6-15 | 3.9 |
 | 9 | 8-09 | 09 HARD 1 | Hard run: rolling | 141 | 121 | 6-05 TMB GROOVE 1 | 3.9 |
 | 10 | 8-10 | 10 HARD 2 | Hard run: acid on HT | 143 | 122 | 6-10 Space 0n Earth | 4.0 |
 | 11 | 8-11 | 11 HARD 3 | Hard run: peak | 145 | 123 | 6-01 KiNK 1 | 4.0 |
@@ -65,7 +65,7 @@ Built 2026-11-25 by `tr8s rework` · 16 patterns · about 66 minutes · bank 8, 
 8-05   136  █████████████
 8-06   138  ████████████████
 8-07   140  ███████████████████
-8-08   140  ██████
+8-08   140  ████████████
 8-09   141  ███████████████
 8-10   143  █████████████████
 8-11   145  ██████████████████
@@ -503,77 +503,61 @@ The ride carries a pitched line (tune motion): ride it on its fader.
 
 ### Out
 
-- Next: **8-08 08 INTERLUDE** at 140 BPM (+0).
+- Next: **8-08 08 TRAP ACID** at 140 BPM (+0).
 - In the last 16 bars: send a fill (MANUAL TRIG) every 8 bars, then hold PTN SELECT and press the next pad during the final bar. Keep the kick running across the switch.
 
-## 8. 08 INTERLUDE · pad 8-08 · kit 120
+## 8. 08 TRAP ACID · pad 8-08 · kit 120
 
-Light interlude · 140 BPM · energy 0.3 · made from 5-05 Shining Dream (125 BPM, kit 69) · about 4.1 min
+Mood lift: trap acid · 140 BPM · energy 0.6 · written from scratch on the empty 6-15 · about 3.9 min
 
-Toms on 6- and 3-step cycles become a melodic polyrhythm: kalimba, mallet and udu. Bring the kick back on a 1 before 8-09.
+Half-time trap: snare on beat 3 with a soft clap under it. A is hats and a shout, no kick; H leads out into 8-09 with the kick back.
 
 ### Kit 120
 
 | Fader | Colour | Tone |
 |---|---|---|
 | BD | red | 808 Bass1 Long |
-| SD | orange | 808 Snare1 |
-| LT | green | Kalimba Mid |
-| MT | light blue | Tropical Mallet |
-| HT | light green | Udu Pot Short |
+| SD | orange | Trap Snare |
+| LT | yellow | Sustnd808Bs |
+| MT | light blue | DA VT Hey |
+| HT | light blue | Hoo! |
 | RS | pink | 808 Rim Shot |
-| HC | orange | 808 Finger Snap |
+| HC | orange | 808 Hand Clap |
 | CH | blue | 808 Closed HH |
 | OH | dark blue | 808 Open HH |
-| CC | purple | Udu Pot Mute |
-| RC | purple | 626 Ride Cup |
+| CC | purple | 808 Cymbal |
+| RC | purple | DA VP Move |
 
 ### Route through A-H
 
 | Bar | Var | Role | Bars | Hits |
 |---|---|---|---|---|
-| 1 | B | intro | 16 | 29 |
-| 17 | F | main | 16 | 29 |
-| 33 | G | main | 16 | 29 |
-| 49 | D | main | 16 | 30 |
-| 65 | C | break (mute the kick) | 16 | 29 |
-| 81 | H | drop | 32 | 30 |
-| 113 | A | peak | 16 | 31 |
-| 129 | E | peak | 16 | 31 |
+| 1 | A | intro | 16 | 9 |
+| 17 | B | main | 16 | 13 |
+| 33 | C | main | 16 | 21 |
+| 49 | D | break (no kick) | 16 | 10 |
+| 65 | E | drop | 32 | 22 |
+| 97 | F | peak | 16 | 23 |
+| 113 | G | peak | 16 | 24 |
+| 129 | H | lead-out | 8 | 11 |
 
 ### Voices
 
-- **Odd-cycle voices (green faders): HT, LT** (HT/6, LT/3, MT/3). They pull against the four: mute them in the intro, bring one in at a time, and pull them out for the break so the 1 lands harder.
-
-### Steps
-
-- Added: CH step 15 in ABCDEFGH: PROB 70 %
-- Added: CH step 7 in ABCDEFGH: velocity 100
-- Added: RS step 15 in DH: velocity 100
-- Added: LT step 7 in ADEH: velocity 100
-- Added: LT step 15 in BF: velocity 100
-- Added: LT step 11 in CG: velocity 100
-- Added: MT step 11 in ADEH: velocity 100
-- Added: MT step 7 in BF: velocity 100
-- Added: MT step 15 in CG: velocity 100
-- Added: HT step 15 in AE: velocity 100
-- Added: HT step 11 in BF: velocity 100
-- Added: HT step 7 in CG: velocity 100
-- Added: HT step 3 in DH: velocity 100
-- Added: CC step 15 in ABCDEFGH: velocity 100
+- LT (yellow) is silent until its 808 line is written.
 
 ### Moves
 
-- **Intro:** mute everything but the kick and one hat; unmute a voice every 8 bars.
-- **Main:** AUTO FILL IN on (16 bars). Ride the ACCENT knob up over 16 bars before the break.
+- **Intro:** A opens the route. Let it run, unmute a voice every 8 bars, and bring the first main in on a 1.
+- **Main:** leave AUTO FILL IN off: this pattern's fill-ins are empty. For a fill, set FILL IN type to SCATTER (hold MANUAL TRIG and turn the knob for the depth): a stutter of the loop, made by the machine. Ride the ACCENT knob up over 16 bars before the break.
 - **Break:** the kick is out (or MUTE it). Open the REVERB level, throw the DELAY on the snare (raise DELAY LEVEL for one bar, then back). MASTER FX on with a filter for the last 8 bars: sweep the MASTER FX CTRL knob up into the drop.
-- **Drop:** MASTER FX off on the 1, everything unmuted, MANUAL TRIG on the bar before.
+- **Drop:** MASTER FX off on the 1, everything unmuted. With FILL IN type SCATTER, MANUAL TRIG on the bar before.
 - **Peak:** chain two peak variations (hold one, press the other) for 2-bar phrases.
+- **Lead-out:** H closes the route for 8 bars: press it from the last peak, then press the next pad during its final bar.
 
 ### Out
 
 - Next: **8-09 09 HARD 1** at 141 BPM (+1).
-- In the last 16 bars: send a fill (MANUAL TRIG) every 8 bars, then hold PTN SELECT and press the next pad during the final bar. Keep the kick running across the switch.
+- No MANUAL TRIG fills: this pattern's fill-ins are empty. For a fill, set FILL IN type to SCATTER (hold MANUAL TRIG and turn the knob for the depth): a stutter of the loop, made by the machine. Then hold PTN SELECT and press the next pad during the final bar. Keep the kick running across the switch.
 
 ## 9. 09 HARD 1 · pad 8-09 · kit 121
 
