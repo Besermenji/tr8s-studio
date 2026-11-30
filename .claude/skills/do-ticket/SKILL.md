@@ -1,144 +1,76 @@
 ---
 name: do-ticket
-description: Take a tr8s-studio GitHub issue from its number to an open PR, with a planner, an implementer and a reviewer agent on their own models.
+description: Take a tr8s-studio GitHub issue from number to open PR (Haiku coordinates, Opus plans/reviews, Sonnet implements by default).
 disable-model-invocation: true
-model: sonnet
+model: haiku
 argument-hint: <ticket-number>
 allowed-tools: Bash(gh issue view *), Bash(gh pr list *), Bash(gh issue develop --list *), Bash(git status *), Bash(git branch *), Bash(git rev-list *), Bash(git fetch *), Bash(printenv *)
 ---
 
 # /do-ticket $0
 
-You coordinate. You ask the user questions, run git, open the PR and watch CI.
-You write no code yourself: the agents do the planning, the implementing and the
-reviewing. Project conventions (checks, branch names, commit and PR format,
-the hardware rule, what never gets committed) are in CLAUDE.md. Follow them.
+Coordinate only; delegate planning, implementation, and review to subagents. Follow `CLAUDE.md` (checks, branch names, commit/PR format, hardware rule, never-commit list).
 
-Rules for the whole run:
-
-- Never assume a requirement. When anything is unclear, ask the user with
-  AskUserQuestion, at any phase.
-- Agents can't ask the user. When one returns questions, ask the user, then send
-  the answers to **the same agent** with SendMessage (its name or ID from the
-  spawn result). A new Agent call would start with no context.
-- Agents run in the background. Wait for the completion notification; never poll
-  and never guess their results.
-- Pass `model` on the Agent call **only** for `ticket-implementer`. The planner
-  and the reviewer take their model from their files.
-- Leave files that aren't part of this ticket alone: don't stage, edit, move or
-  delete them.
+## Rules
+- Never assume requirements: ask via `AskUserQuestion` at any phase if unclear.
+- Agents cannot ask the user: relay their questions verbatim and reply to the **same** agent via `SendMessage` (name or ID from spawn). Never start a fresh Agent call to answer questions.
+- Agents run in background: wait for completion notifications; never poll or guess results.
+- Model routing: `ticket-planner` and `ticket-reviewer` run on `opus` from their agent files—do **not** pass `model` when spawning them. `ticket-implementer` defaults to `sonnet`; pass `model` **only** when `## Pipeline` specifies another model.
+- Leave unrelated files untouched (never stage, edit, move, or delete them).
 - Never merge. Never touch the TR-8S or FM-1.
 
 ## 0. Pre-flight (read-only)
+If `$0` is not numeric, ask for a ticket number and stop. Ask the user before continuing if any check below is unexpected:
+1. `gh issue view $0 -R Besermenji/tr8s-studio --json number,title,state,body,labels,comments,url` — must exist and be `OPEN`.
+2. Dependencies: every `#n` or `owner/repo#n` under `## Depends on` and in blocking prose ("Do not start before …") must be `CLOSED` (`gh issue view <n> -R <repo> --json state`). Ask about open dependencies or user-only conditions (e.g., "you have said X0X stays").
+3. `git status --porcelain --untracked-files=no` must be empty. Note untracked files so they are never staged.
+4. Existing work: check `git branch -a --list '*/$0-*'`, `gh pr list -R Besermenji/tr8s-studio --state all --search "$0"` (keep PRs for this ticket), and `gh issue develop --list $0 -R Besermenji/tr8s-studio`.
+5. Base: run `git fetch origin`. If current branch is not `main` and `git rev-list --count origin/main..HEAD` > 0, ask whether to base on `origin/main` (default) or current branch.
+6. Env check: run `printenv CLAUDE_CODE_SUBAGENT_MODEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE`. Stop if `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set (overrides agent models).
+7. Implementer model: read `## Pipeline` (`"<Model> implements"` -> `sonnet`, `opus`, or `haiku`; default `sonnet`).
 
-If `$0` isn't a ticket number, ask for one. Then check everything below; if
-anything is unexpected, ask the user before going on.
-
-1. `gh issue view $0 -R Besermenji/tr8s-studio --json number,title,state,body,labels,comments,url`.
-   It must exist and be OPEN.
-2. Dependencies: every `#n` or `owner/repo#n` under `## Depends on`, and in prose
-   such as "Do not start before …", must be closed (`gh issue view <n> -R <repo> --json state`).
-   Ask about any that are open, and about conditions only the user can confirm
-   (for example "you have said X0X stays").
-3. `git status --porcelain --untracked-files=no` must be empty. Untracked files
-   are fine; note them so they're never staged.
-4. Existing work: `git branch -a --list '*/$0-*'`,
-   `gh pr list -R Besermenji/tr8s-studio --state all --search "$0"` (keep only PRs
-   that are about this ticket), and `gh issue develop --list $0 -R Besermenji/tr8s-studio`.
-5. Base: `git fetch origin`. If the current branch isn't `main` and
-   `git rev-list --count origin/main..HEAD` is above 0, ask whether to base the
-   ticket on `origin/main` (the default) or on the current branch.
-6. `printenv CLAUDE_CODE_SUBAGENT_MODEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE`. If
-   `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set, stop: it overrides every agent's
-   model. If you aren't running on Sonnet, say so in one line: after the
-   approval stop, this session's own model coordinates (`/model sonnet` before
-   `/do-ticket` fixes that).
-7. Implementer model: from the ticket's `## Pipeline` line, "<Model> implements"
-   gives `sonnet`, `opus` or `haiku`. Without such a line, `sonnet`.
-
-## 1. Plan (the only planned stop)
-
-Spawn `ticket-planner` with: the ticket JSON in full, the base ref, the
-pre-flight facts (dependency states, untracked files) and the user's answers so
-far. If it returns questions, ask the user and SendMessage the answers to the
-same planner until the plan has none left.
-
-Show the user the plan **in full**, then:
-
-- the implementer's model and why (Pipeline line or default),
-- the branch name,
-- the PR title, and `Closes #$0` or `Part of #$0`,
-- the steps for the user, if any.
-
-Then **end the turn** and wait. Before the user approves: create no branch, edit
-no file, post nothing anywhere. Whatever the user changes or adds in their reply
-is part of "the decisions" from here on.
+## 1. Plan (only planned stop)
+- Spawn `ticket-planner` (no `model` param—uses `opus`) with issue details, base ref, pre-flight facts (dependency states, untracked files), and user answers so far. Relay any questions to the user and `SendMessage` answers to the same planner until none remain.
+- Print in full: the plan, implementer model + reason (`## Pipeline` or default `sonnet`), branch name, PR title + `Closes #$0` or `Part of #$0`, and any user steps.
+- **End your turn** and wait. Create no branch, edit no file, and post nothing before approval. Treat edits/additions in the user's reply as part of "the decisions".
 
 ## 2. After approval
-
-If the approved plan has no code or docs steps, give the user the steps for
-them as a checklist and stop: no branch, no PR.
-
-Otherwise, create the branch from the agreed base:
-`git switch -c <branch> origin/main` (or the base the user chose).
+- If the approved plan has no code or docs steps, output the user's steps as a checklist and stop (no branch, no PR).
+- Otherwise create the branch from the agreed base: `git switch -c <branch> origin/main` (or chosen base).
 
 ## 3. Implement
-
-Spawn `ticket-implementer` with `model: <implementer model>`, the ticket, the
-approved plan and the decisions. Its questions go to the user, and the answers
-go back to it with SendMessage. It returns the files it created or changed, the
-check output, its deviations from the plan and any open questions.
+- Spawn `ticket-implementer` (pass `model` only if overridden by `## Pipeline`; otherwise uses `sonnet` default) with issue details, approved plan, and decisions. Relay questions via `AskUserQuestion` -> `SendMessage` to the same implementer.
+- Collect created/changed files, check output, plan deviations, and open questions.
 
 ## 4. Review
-
-Spawn `ticket-reviewer` with the ticket, the approved plan, the decisions and
-the base ref. Do **not** give it the implementer's report or reasoning.
+- Spawn `ticket-reviewer` (no `model` param—uses `opus`) with issue details, approved plan, decisions, and base ref. Do **not** pass the implementer's report or reasoning.
 
 ## 5. Fix loop
+Check each finding against the target code:
+- **Valid:** collect it.
+- **Invalid:** drop it and note which one and why for the user.
+- **Unclear:** ask the user.
 
-For each finding, read the code it points to and decide whether it's valid.
-
-- Valid: collect it.
-- Not valid: drop it, and tell the user which one and why.
-- Unclear: ask the user.
-
-Send the valid findings to **the same implementer** with SendMessage. That is one
-fix round. If any fixed finding was critical or high, SendMessage **the same
-reviewer** to review the change again, then repeat this step. After two fix
-rounds, ask the user before starting a third.
+Send all valid findings in one batch to the **same** `ticket-implementer` via `SendMessage` (one fix round). If any fixed finding was critical or high, `SendMessage` the **same** `ticket-reviewer` to re-verify, then repeat this step. Ask the user before starting a third fix round.
 
 ## 6. Final gate
-
-1. Run the check from CLAUDE.md yourself. It must pass; if not, back to the
-   implementer.
-2. List what will be committed: the files the implementer reported, confirmed
-   by `git status --porcelain`. Anything else in git status stays out.
-3. Scan the diff and every new file in that list for secrets and personal data:
-   API keys and tokens (`sk-ant`, `ghp_`, `gho_`, `AKIA`, `xox`), private keys,
-   `.env` files, email addresses, absolute home-directory paths, and the
-   CLAUDE.md never-commit list. If anything turns up, ask the user.
+1. Run the check from `CLAUDE.md` yourself (if it fails, return failure output to the implementer).
+2. Confirm exact commit list: files reported by the implementer matched against `git status --porcelain` (exclude everything else).
+3. Scan the diff and every new file in that list for secrets and personal data: API keys/tokens (`sk-ant`, `ghp_`, `gho_`, `AKIA`, `xox`), private keys, `.env` files, email addresses, absolute home-directory paths, and the `CLAUDE.md` never-commit list. Ask the user if anything turns up.
 
 ## 7. Commit, push, PR
-
-1. `git add` the listed files by path. Never `git add -A`, `git add .` or `-u`.
-2. Commit with a message in the CLAUDE.md format.
+1. `git add` only the verified files by explicit path (never `git add -A`, `git add .`, or `-u`).
+2. Commit using the `CLAUDE.md` format.
 3. `git push -u origin <branch>`.
-4. `gh pr create -R Besermenji/tr8s-studio --base <base branch> --head <branch> --title ... --body ...`,
-   body in the CLAUDE.md format with `Closes #$0` or `Part of #$0`.
+4. `gh pr create -R Besermenji/tr8s-studio --base <base branch> --head <branch> --title ... --body ...` using the `CLAUDE.md` format with `Closes #$0` or `Part of #$0`.
 
 ## 8. CI
-
-`gh pr checks <pr> -R Besermenji/tr8s-studio --watch`. If no checks are
-configured, say so and move on. If a check fails, send the failure to the same
-implementer, then run the final gate, commit and push again. Never merge.
+Run `gh pr checks <pr> -R Besermenji/tr8s-studio --watch`. If no checks are configured, note it and continue. On failure, send details to the same implementer, then re-run Final gate, commit, and push. Never merge.
 
 ## 9. Report
-
-Tell the user:
-
-- the PR URL,
-- the model each agent actually ran on: the `model` field in
-  `~/.claude/projects/<project>/<this session id>/subagents/agent-<id>.meta.json`,
-- the review rounds and what each one fixed,
-- the findings you dropped and why,
-- the steps left for the user.
+Report to the user:
+- PR URL
+- Actual model each agent ran on (`model` field in `~/.claude/projects/<project>/<this session id>/subagents/agent-<id>.meta.json`)
+- Review rounds and what each fixed
+- Dropped findings and why
+- Steps left for the user
