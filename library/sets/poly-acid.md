@@ -533,17 +533,17 @@ Half-time trap: snare on beat 3 with a soft clap under it. A is hats only, no ki
 | Bar | Var | Role | Bars | Hits |
 |---|---|---|---|---|
 | 1 | A | intro | 16 | 8 |
-| 17 | B | main | 16 | 13 |
-| 33 | C | main | 16 | 21 |
+| 17 | B | main | 16 | 16 |
+| 33 | C | main | 16 | 24 |
 | 49 | D | break (no kick) | 16 | 10 |
-| 65 | E | drop | 32 | 22 |
-| 97 | F | peak | 16 | 23 |
-| 113 | G | peak | 16 | 24 |
-| 129 | H | lead-out | 8 | 11 |
+| 65 | E | drop | 32 | 26 |
+| 97 | F | peak | 16 | 28 |
+| 113 | G | peak | 16 | 30 |
+| 129 | H | lead-out | 8 | 14 |
 
 ### Voices
 
-- LT (yellow) is silent until its 808 line is written.
+- **Acid voice (yellow fader): LT.** It plays an 808 line written in Fine Tune motion, so its CTRL knob is free: with LT's CTRL on the filter cutoff (setup) it is the squelch. Ride DECAY with it. Mute it for 8 bars and bring it back on a 1.
 
 ### Steps
 

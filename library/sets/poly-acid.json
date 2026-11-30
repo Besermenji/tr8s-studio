@@ -1064,7 +1064,7 @@
    "kit": {
     "BD": {
      "tone": "808 Bass1 Long",
-     "decay": 140
+     "decay": 228
     },
     "SD": {
      "tone": "Trap Snare"
@@ -1151,6 +1151,17 @@
      "sub": "1/3"
     }
    ],
+   "line": {
+    "inst": "LT",
+    "notes": {
+     "B": "C2 . . . . . . C2 . . C2 . . . . .",
+     "C": "C2 . . C2 . . . . . . C2 . . . . .",
+     "E": "C2 . . . . . . C2 . . C2 . . . D#2 .",
+     "F": "C2 . . C2 . . . C2 . . C2 . . . A#1 .",
+     "G": "C2 . . C2 . . . C2 . C2 D#2 . . . A#1 .",
+     "H": "C2 . . C2 . . . . . . C2 . . . . ."
+    }
+   },
    "beat": {
     "A": {
      "CH": "x.x.x.x.x.x.x.x."
@@ -2246,7 +2257,31 @@
     "inst": "LT"
    }
   ],
-  "roots": {},
+  "roots": {
+   "Sustnd808Bs": {
+    "measured": "2026-11-30",
+    "how": "TR-8S USB audio, note-ons on 8-08 LT",
+    "each": [
+     {
+      "slot": "8-08",
+      "inst": "LT",
+      "pc": "C",
+      "note": "C2",
+      "cents": 0,
+      "hz": 65.42,
+      "hits": 5,
+      "spread_cents": 16,
+      "clear": true,
+      "measured": "2026-11-30"
+     }
+    ],
+    "clear": true,
+    "pc": "C",
+    "note": "C2",
+    "cents": 0,
+    "hz": 65.42
+   }
+  },
   "projects": {
    "A": {
     "name": "WARM",

@@ -1704,7 +1704,7 @@
    "kit_design": {
     "BD": {
      "tone": "808 Bass1 Long",
-     "decay": 140
+     "decay": 228
     },
     "SD": {
      "tone": "Trap Snare"
@@ -1833,11 +1833,23 @@
      "CH": "x.x.x.x.x.x.x.x."
     }
    },
-   "line": null,
+   "line": {
+    "inst": "LT",
+    "notes": {
+     "B": "C2 . . . . . . C2 . . C2 . . . . .",
+     "C": "C2 . . C2 . . . . . . C2 . . . . .",
+     "E": "C2 . . . . . . C2 . . C2 . . . D#2 .",
+     "F": "C2 . . C2 . . . C2 . . C2 . . . A#1 .",
+     "G": "C2 . . C2 . . . C2 . C2 D#2 . . . A#1 .",
+     "H": "C2 . . C2 . . . . . . C2 . . . . ."
+    }
+   },
    "from_scratch": true,
+   "line_root": "C2",
    "sounding": [
     "BD",
     "SD",
+    "LT",
     "HC",
     "CH"
    ],
@@ -1876,12 +1888,12 @@
     {
      "variation": "B",
      "role": "main",
-     "hits": 13
+     "hits": 16
     },
     {
      "variation": "C",
      "role": "main",
-     "hits": 21
+     "hits": 24
     },
     {
      "variation": "D",
@@ -1891,22 +1903,22 @@
     {
      "variation": "E",
      "role": "drop",
-     "hits": 22
+     "hits": 26
     },
     {
      "variation": "F",
      "role": "peak",
-     "hits": 23
+     "hits": 28
     },
     {
      "variation": "G",
      "role": "peak",
-     "hits": 24
+     "hits": 30
     },
     {
      "variation": "H",
      "role": "lead-out",
-     "hits": 11
+     "hits": 14
     }
    ],
    "blocks": [
@@ -1920,9 +1932,17 @@
     "H"
    ],
    "poly_tracks": [],
-   "pitched_motion": [],
-   "tune_lines": [],
-   "tune_offsets": [],
+   "pitched_motion": [
+    "LT"
+   ],
+   "tune_lines": [
+    "LT"
+   ],
+   "tune_offsets": [
+    -2.02,
+    0.0,
+    3.0
+   ],
    "shuffle": 0,
    "softened": {
     "scaled": 0,

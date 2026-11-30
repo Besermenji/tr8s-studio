@@ -5,7 +5,7 @@ import json
 import pytest
 
 from fake import load_fixture_kit, load_fixture_pattern, make_device
-from tr8s import rework
+from tr8s import melody, rework
 from tr8s.kit import TRACKS, Kit
 from tr8s.pattern import Pattern
 
@@ -963,17 +963,17 @@ def test_the_shipped_trap_acid_slot_builds_offline(scratch):
     spec = {**spec, "slots": [slot]}
     (e,) = rework.plan(spec, d)
     assert [(r["variation"], r["role"], r["hits"]) for r in e["route"]] == [
-        ("A", "intro", 8), ("B", "main", 13), ("C", "main", 21), ("D", "break (no kick)", 10),
-        ("E", "drop", 22), ("F", "peak", 23), ("G", "peak", 24), ("H", "lead-out", 11)]
+        ("A", "intro", 8), ("B", "main", 16), ("C", "main", 24), ("D", "break (no kick)", 10),
+        ("E", "drop", 26), ("F", "peak", 28), ("G", "peak", 30), ("H", "lead-out", 14)]
     assert (e["intro"], e["lead_out"]) == ("A", "H")
     assert e["roles"] == {**rework.DEFAULT_ROLE, "LT": "acid"}
     assert not {"odd1", "odd2"} & set(e["roles"].values())
-    assert e["pitched_motion"] == [] and e["tune_lines"] == [] and e["poly_tracks"] == []
-    assert e["from_scratch"] and e["line"] is None and "line_blocked" not in e
+    assert e["pitched_motion"] == e["tune_lines"] == ["LT"] and e["poly_tracks"] == []     # the 808
+    assert e["from_scratch"] and e["line_root"] == "C2" and "line_blocked" not in e
     assert set(slot["fm1"]["plays"]) == {r["variation"] for r in e["route"]}
     assert all(v == [] for v in slot["fm1"]["plays"].values()) and slot["fm1"]["load"] == "C"
     assert {"slot": "8-08", "inst": "LT"} in spec["fm1"]["measure"]
-    assert slot["kit"]["BD"] == {"tone": "808 Bass1 Long", "decay": 140}
+    assert slot["kit"]["BD"] == {"tone": "808 Bass1 Long", "decay": 228}
     p = rework.build_pattern(donor, dict(e))
     assert all(p.get_steps(v, "BD")[8] == "." for v in "ABCDEFGH")      # no kick on beat 3
     assert p.get_steps("A", "BD") == "." * 16                           # the intro has no kick
@@ -987,7 +987,18 @@ def test_the_shipped_trap_acid_slot_builds_offline(scratch):
         assert (p.get_step(v, "SD", 8)["velocity"], p.get_step(v, "HC", 8)["velocity"]) == (100, 55), v
     assert p.get_steps("H", "SD") == p.get_steps("H", "HC") == "." * 16
     assert max(p.get_step(b, i, n)["velocity"] for b in range(10) for i in TRACKS for n in range(16)) == 100
-    assert all(p.get_motion(b, i, n)["tune"] is None for b in range(10) for i in TRACKS for n in range(16))
+    assert all(p.get_motion(b, i, n)["tune"] is None
+               for b in range(10) for i in TRACKS if i != "LT" for n in range(16))
+    for v in "BCEFGH":                                                  # the 808 lands on the kick
+        assert p.get_steps(v, "LT") == p.get_steps(v, "BD"), v
+    assert p.get_steps("A", "LT") == p.get_steps("D", "LT") == "." * 16
+    for b in range(10):                                                 # tune motion only on its notes
+        hits = p.get_steps(b, "LT")
+        assert all(p.get_motion(b, "LT", n)["tune"] is None for n in range(16) if hits[n] == "."), b
+    moved = {"E": {15: "D#2"}, "F": {15: "A#1"}, "G": {11: "D#2", 15: "A#1"}}
+    for v in "BCEFGH":                                                  # C2, one move at the bar's end
+        heard = melody.read(p, v, "LT", e["line_root"], mode="fine").split()
+        assert {n + 1: t for n, t in enumerate(heard) if t not in (".", "C2")} == moved.get(v, {}), v
     assert all(p.get_steps(b, i) == "." * 16 for b in (8, 9) for i in TRACKS)      # fill-ins stay empty
     # the slot's fm1 block against fm1_plan itself, with stand-in roots
     root = {"pc": "A", "note": "A1", "cents": 0, "clear": True}
