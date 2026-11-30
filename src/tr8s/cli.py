@@ -356,8 +356,10 @@ def main(argv=None):
             for e in entries:
                 route = " ".join(f"{r['variation']}={r['role']}" for r in e["route"])
                 print(f"{e['panel']} {e['name']:<16} {e['bpm']:>5g} BPM  kit {e['kit_panel']}  "
-                      f"from {e['source_panel']} {e['source_name']!r} ({e['source_tempo']:g}, "
-                      f"kit {e['source_kit_panel']})  route {route}")
+                      f"{rework.made_from(e)}"
+                      + ("" if e.get("from_scratch")
+                         else f" ({e['source_tempo']:g}, kit {e['source_kit_panel']})")
+                      + f"  route {route}")
             if args.sheet:
                 sheet_path.write_text(render_rework(spec, entries, date.today(), fm1_or_none()))
                 print(f"wrote {sheet_path}", file=sys.stderr)

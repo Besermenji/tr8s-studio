@@ -580,3 +580,442 @@ def test_rework_fm1_runs_beside_the_studio(survey, monkeypatch, capsys):
     assert cli.main(["rework", str(spec_file), "--fm1"]) == 1
     err = capsys.readouterr().err
     assert "studio server is running" not in err and "no fm1 block" in err
+
+
+# ------------------------------------------------------------------ from-scratch slots
+
+BEAT = {"A": {"BD": "x...............", "CH": "x.x.x.x.x.x.x.x."},
+        "B": {"BD": "x......x..x.....", "SD": "........x.......", "CH": "xoxoxoxoxoxoxoxo"},
+        "C": {"SD": "........x.......", "CH": "x.x.x.x.x.x.x.x."}}
+LINE = {"inst": "LT", "notes": {"BC": "F1 . . . . . . F1 . . G#1 . . C1 . ."}}
+LINE_SEMIS = {0: 0, 7: 0, 10: 3, 13: -5}                  # 0-based step: semitones from F1
+
+
+def _empty_donor() -> bytes:
+    p = Pattern.from_bytes(load_fixture_pattern())
+    for blk in range(10):
+        p.clear_variation(blk)
+    return p.to_bytes()
+
+
+@pytest.fixture
+def scratch(tmp_path):
+    donor = _empty_donor()
+    (tmp_path / "pattern_094.bin").write_bytes(donor)                   # 6-15
+    spec = {"name": "t", "slots": [{"slot": "8-08", "source": "6-15", "bpm": 140, "label": "TRAP ACID",
+                                    "acid": "LT", "soften": 0.25, "beat": json.loads(json.dumps(BEAT))}]}
+    return tmp_path, spec, donor
+
+
+def _with_line(spec, root="F1", clear=True, line=LINE) -> dict:
+    s = json.loads(json.dumps(spec))
+    s["slots"][0]["kit"] = {"LT": {"tone": "Sustnd808Bs"}}
+    s["slots"][0]["line"] = json.loads(json.dumps(line))
+    s["fm1"] = {"roots": {"Sustnd808Bs": {"pc": root[:-1], "note": root, "cents": 0,
+                                          "clear": clear}} if root else {}}
+    return s
+
+
+def _scratch_device(donor):
+    kit = Pattern.from_bytes(donor).kit
+    return make_device(patterns={94: donor, 119: load_fixture_pattern()},
+                       kits={kit: load_fixture_kit(), 119: load_fixture_kit()})
+
+
+def _build(dev, entries, d, **kw):
+    return rework.build(dev, entries, d, sleep=lambda s: None, log=lambda *a: None, **kw)
+
+
+def test_a_beat_is_planned_from_the_built_pattern_and_written_on_the_empty_donor(scratch):
+    d, spec, donor = scratch
+    (e,) = rework.plan(spec, d)
+    assert e["from_scratch"] and e["beat"] == BEAT and e["line"] is None and "line_blocked" not in e
+    assert e["roles"] == {**rework.DEFAULT_ROLE, "LT": "acid"}
+    assert [(r["variation"], r["role"], r["hits"]) for r in e["route"]] == \
+        [("A", "intro", 9), ("C", "break (no kick)", 9), ("B", "drop", 20)]
+    assert e["blocks"] == ["A", "B", "C"] and e["sounding"] == ["BD", "SD", "CH"]
+    assert e["step_extras"] == [] and e["tune_lines"] == []
+    assert rework.made_from(e) == "written from scratch on the empty 6-15"
+    pattern_line = rework.writes([e])[-1]
+    assert "written from scratch on the empty 6-15" in pattern_line and "hits in A B C" in pattern_line
+    assert "copy of" not in pattern_line
+
+    dev, t = _scratch_device(donor)
+    done = _build(dev, [e], d)
+    assert done["failed"] is None and done["patterns"] == ["8-08"]
+    got = t.slots["pattern"][119]
+    out = Pattern.from_bytes(got)
+    assert (out.name, out.tempo, out.kit) == ("01 TRAP ACID", 140, 119)
+    for blk in range(10):                                       # both fill-ins stay empty
+        for inst in TRACKS:
+            want = BEAT.get("ABCDEFGH"[blk] if blk < 8 else "", {}).get(inst, "." * 16)
+            assert out.get_steps(blk, inst) == want, (blk, inst)
+    header = set(range(0, 19))                                  # name, tempo, kit
+    velocities = {Pattern._inst_offset("ABC".index(v), inst, n)
+                  for v, tracks in BEAT.items() for inst, s in tracks.items()
+                  for n, ch in enumerate(s) if ch != "."}
+    changed = {i for i, (a, b) in enumerate(zip(donor, got)) if a != b}
+    assert velocities <= changed <= velocities | header
+
+
+def test_a_copied_slot_still_says_what_it_copies(survey):
+    d, spec, _ = survey
+    (e,) = rework.plan(spec, d)
+    assert rework.made_from(e) == f"copy of 5-01 {e['source_name']!r}"
+    assert rework.made_from(e) in rework.writes([e])[-1]
+    assert "from_scratch" not in e and "beat" not in e
+
+
+@pytest.mark.parametrize("blk, kind", [(0, "hit"), (7, "hit"), (8, "hit"), (9, "hit"),
+                                       (2, "tune"), (9, "ctrl")])
+def test_a_beat_needs_a_donor_that_is_empty_in_all_ten_blocks(scratch, blk, kind):
+    d, spec, donor = scratch
+    p = Pattern.from_bytes(donor)
+    if kind == "hit":
+        p.set_steps(blk, "RS", "....x...........")
+    else:
+        p.set_motion(blk, "RS", 4, **{kind: 20})
+    (d / "pattern_094.bin").write_bytes(p.to_bytes())
+    with pytest.raises(rework.ReworkError, match="is not empty"):
+        rework.plan(spec, d)
+
+
+@pytest.mark.parametrize("change, shown", [({"scale": "16T"}, "scale 16T and shuffle 0"),
+                                            ({"scale": "32"}, "scale 32 and shuffle 0"),
+                                            ({"shuffle": 12}, "scale 16 and shuffle 12"),
+                                            ({"shuffle": -5}, "scale 16 and shuffle -5")])
+def test_a_beat_needs_a_donor_in_straight_16ths(scratch, change, shown):
+    d, spec, donor = scratch
+    p = Pattern.from_bytes(donor)
+    for k, v in change.items():
+        setattr(p, k, v)
+    (d / "pattern_094.bin").write_bytes(p.to_bytes())
+    with pytest.raises(rework.ReworkError, match=shown):
+        rework.plan(spec, d)
+    p.scale, p.shuffle = "16", 0
+    (d / "pattern_094.bin").write_bytes(p.to_bytes())
+    (e,) = rework.plan(spec, d)                                # straight 16ths: fine
+    assert e["shuffle"] == 0
+
+
+def test_an_empty_source_without_a_beat_is_still_refused(scratch):
+    d, spec, _ = scratch
+    del spec["slots"][0]["beat"]
+    with pytest.raises(rework.ReworkError, match="source 6-15 is empty"):
+        rework.plan(spec, d)
+
+
+def _load(tmp_path, slot):
+    f = tmp_path / "s.json"
+    f.write_text(json.dumps({"slots": [slot]}))
+    return rework.load_spec(f)
+
+
+SLOT = {"slot": "8-08", "source": "6-15", "bpm": 140, "label": "X", "acid": "LT"}
+HIT = "x..............."
+NOTES = "F1 . . . . . . . . . . . . . . ."
+
+
+@pytest.mark.parametrize("beat, why", [
+    ([HIT], "must be an object"),
+    ({"A": HIT}, "instrument: steps"),
+    ({"I": {"BD": HIT}}, "letters from"),
+    ({"a": {"BD": HIT}}, "letters from"),
+    ({"": {"BD": HIT}}, "letters from"),
+    ({"A": {"KICK": HIT}}, "not one of"),
+    ({"A": {"BD": HIT[:-1]}}, "exactly 16"),
+    ({"A": {"BD": HIT + "."}}, "exactly 16"),
+    ({"A": {"BD": "X" + HIT[1:]}}, "exactly 16"),
+    ({"A": {"BD": "x-.............."}}, "exactly 16"),
+    ({"A": {"BD": list(HIT)}}, "exactly 16"),
+    ({"AB": {"BD": HIT}, "B": {"BD": HIT}}, "BD in variation B is given twice"),
+    ({"AA": {"BD": HIT}}, "given twice"),
+    ({"A": {"BD": "." * 16}}, "no hit"),
+    ({}, "no hit"),
+])
+def test_the_spec_refuses_a_bad_beat(tmp_path, beat, why):
+    with pytest.raises(rework.ReworkError, match=why):
+        _load(tmp_path, {**SLOT, "beat": beat})
+
+
+@pytest.mark.parametrize("change, why", [
+    ({"beat": None}, "needs a beat"),
+    ({"acid": "MT"}, "acid voice"),
+    ({"acid": None}, "acid voice"),
+    ({"line": "F1"}, "must be an object"),
+    ({"line": {"inst": "LT", "notes": {"B": NOTES}, "root": "F1"}}, "unknown keys"),
+    ({"line": {"inst": "LT"}}, "notes must be"),
+    ({"line": {"inst": "LT", "notes": {"I": NOTES}}}, "letters from"),
+    ({"line": {"inst": "LT", "notes": {"B": "F1 . ."}}}, "exactly 16"),
+    ({"line": {"inst": "LT", "notes": {"B": NOTES.replace("F1", "H1")}}}, "bad note"),
+    ({"line": {"inst": "LT", "notes": {"BC": NOTES, "C": NOTES}}}, "variation C is given twice"),
+    ({"line": {"inst": "LT", "notes": {"AB": NOTES}}}, "beat gives LT steps in variation A"),
+] + [({"line": {"inst": "LT", "notes": {"B": NOTES}, "velocity": v}},
+      "velocity is 100 or 55; for an exact velocity, use a `steps` entry")
+     for v in (0, 1, 54, 56, 80, 90, 99, 101, 112, 100.0, "100", True)])
+def test_the_spec_refuses_a_bad_line(tmp_path, change, why):
+    good = {**SLOT, "beat": {"A": {"LT": HIT}, "B": {"BD": HIT}},     # LT in A, which no line names
+            "line": {"inst": "LT", "notes": {"B": NOTES}, "velocity": 100}}
+    assert _load(tmp_path, good)
+    assert _load(tmp_path, {**good, "line": {**good["line"], "velocity": 55}})
+    with pytest.raises(rework.ReworkError, match=why):
+        _load(tmp_path, {**good, **change})
+
+
+def test_a_lead_out_closes_the_route_and_an_intro_opens_it_even_without_a_kick(scratch):
+    d, spec, _ = scratch
+    spec["slots"][0]["beat"]["D"] = {"BD": "x..x......x.....", "CH": "x.x.x.x.x.x.x.x."}
+    slot = spec["slots"][0]
+
+    def route(**kw):
+        slot.pop("intro", None), slot.pop("lead_out", None)
+        slot.update(kw)
+        (e,) = rework.plan(spec, d)
+        return [(r["variation"], r["role"]) for r in e["route"]], e
+
+    plain, e = route()
+    assert all(role != "lead-out" for _, role in plain)
+    assert plain == [("A", "intro"), ("D", "main"), ("C", "break (no kick)"), ("B", "drop")]
+    assert (e["intro"], e["lead_out"]) == (None, None)
+    got, e = route(lead_out="D")
+    assert got == [("A", "intro"), ("C", "break (no kick)"), ("B", "drop"), ("D", "lead-out")]
+    assert e["lead_out"] == "D" and e["route"][-1]["hits"] == 11
+    got, _ = route(intro="C", lead_out="D")                    # C has no kick: the intro all the same
+    assert got == [("C", "intro"), ("A", "main"), ("B", "drop"), ("D", "lead-out")]
+    got, _ = route(intro="C")                                  # and no longer the break
+    assert got[0] == ("C", "intro") and all(role != "break (no kick)" for _, role in got)
+    with pytest.raises(rework.ReworkError, match="lead_out E holds no hit"):
+        route(lead_out="E")
+    with pytest.raises(rework.ReworkError, match="intro F holds no hit"):
+        route(intro="F")
+
+
+@pytest.mark.parametrize("change, why", [({"lead_out": "Z"}, "lead_out is one variation"),
+                                         ({"lead_out": "HG"}, "lead_out is one variation"),
+                                         ({"intro": 1}, "intro is one variation"),
+                                         ({"intro": "A", "lead_out": "A"}, "intro and lead_out are both A")])
+def test_the_spec_refuses_a_bad_intro_or_lead_out(tmp_path, change, why):
+    with pytest.raises(rework.ReworkError, match=why):
+        _load(tmp_path, {**SLOT, "beat": {"A": {"BD": HIT}}, **change})
+    ok = _load(tmp_path, {**SLOT, "beat": {"A": {"BD": HIT}, "H": {"CH": HIT}}, "intro": "A", "lead_out": "H"})
+    assert (ok["slots"][0]["intro"], ok["slots"][0]["lead_out"]) == ("A", "H")
+
+
+def test_a_from_scratch_cue_sheet_leaves_the_fill_ins_alone_and_a_copy_keeps_its_fills(scratch, survey):
+    from datetime import date
+    from tr8s.cuesheet import _no_fills, _transition, render_rework
+    d, spec, _ = scratch
+    spec["slots"][0]["lead_out"] = "C"
+    (e,) = rework.plan(spec, d)
+    assert _no_fills(e)
+    md = render_rework(spec, [e], date(2026, 11, 29))
+    assert "leave AUTO FILL IN off: this pattern's fill-ins are empty" in md
+    assert "send a fill (MANUAL TRIG) every 8 bars" not in md
+    nxt = {"bpm": 141, "panel": "8-09", "name": "09 NEXT"}
+    out = " ".join(_transition(e, nxt))
+    assert "No MANUAL TRIG fills" in out and "FILL IN type to SCATTER" in out
+    assert "press the next pad during the final bar. Keep the kick running" in out
+    assert "**Main:** AUTO FILL IN on" not in md
+    assert "- **Lead-out:** C closes the route for 8 bars" in md and "| lead-out | 8 |" in md
+    assert "press the next pad during its final bar" not in md             # the last pattern: no next pad
+    assert "- **Lead-out:** C closes the route for 8 bars: press it from the last peak, then let it ring and " \
+           "press STOP on a 1." in md
+    assert "Last pattern. The route ends on its lead-out, C: let it ring and press STOP on a 1." in md
+    assert "kick fader's track" not in md and "Keep the kick running" not in md
+    assert "- **Intro:** mute everything but the kick and one hat" in md       # no `intro`: the usual advice
+    spec["slots"][0]["intro"] = "A"
+    (e,) = rework.plan(spec, d)
+    assert "- **Intro:** A opens the route" in render_rework(spec, [e], date(2026, 11, 29))
+    assert "without the kick" not in render_rework(spec, [e], date(2026, 11, 29))
+
+    sd, sspec, _ = survey                                                 # a copied slot is as before
+    (c,) = rework.plan(sspec, sd)
+    assert not _no_fills(c)
+    md = render_rework(sspec, [c], date(2026, 11, 29))
+    assert "**Main:** AUTO FILL IN on (16 bars)" in md and "SCATTER" not in md
+    assert "send a fill (MANUAL TRIG) every 8 bars" in " ".join(_transition(c, nxt))
+    assert "SCATTER" not in " ".join(_transition(c, nxt)) and "Lead-out" not in md
+
+
+def test_an_808_line_is_written_in_fine_tune_against_the_measured_root(scratch):
+    d, spec, donor = scratch
+    (e,) = rework.plan(_with_line(spec), d)
+    assert e["line_root"] == "F1" and "line_blocked" not in e
+    assert e["roles"]["LT"] == "acid" and e["tune_lines"] == ["LT"] and "LT" in e["sounding"]
+    assert e["tune_offsets"] == sorted({round(round(s * 24.3) / 24.3, 2) for s in LINE_SEMIS.values()})
+    assert "line on LT in B C" in rework.writes([e])[-1]
+    dev, t = _scratch_device(donor)
+    assert _build(dev, [e], d)["failed"] is None
+    out = Pattern.from_bytes(t.slots["pattern"][119])
+    for var in "BC":
+        for n in range(16):
+            tune = out.get_motion(var, "LT", n)["tune"]
+            if n in LINE_SEMIS:                                  # soften leaves the line alone
+                assert tune == round(LINE_SEMIS[n] * 24.3), (var, n)
+                assert out.get_step(var, "LT", n)["velocity"] == 100
+            else:
+                assert tune is None and out.get_step(var, "LT", n)["velocity"] == 0
+        assert out.get_steps(var, "CH") == BEAT[var]["CH"]
+    assert out.get_steps("A", "LT") == "." * 16 and out.get_motion("A", "LT", 0)["mask"] == 0
+
+
+@pytest.mark.parametrize("asked, written", [(None, 100), (100, 100), (55, 55)])
+def test_a_lines_velocity_is_written_as_asked(scratch, asked, written):
+    d, spec, donor = scratch
+    line = LINE if asked is None else {**LINE, "velocity": asked}
+    (e,) = rework.plan(_with_line(spec, line=line), d)
+    p = rework.build_pattern(donor, dict(e))
+    assert {p.get_step(v, "LT", n)["velocity"] for v in "BC" for n in LINE_SEMIS} == {written}
+
+
+@pytest.mark.parametrize("root, clear", [(None, True), ("F1", False)])
+def test_a_line_without_a_measured_root_is_planned_without_it_and_never_built(scratch, root, clear):
+    d, spec, donor = scratch
+    (e,) = rework.plan(_with_line(spec, root=root, clear=clear), d)
+    assert "tr8s roots SPEC --slot 8-08" in e["line_blocked"] and "line_root" not in e
+    assert e["tune_lines"] == [] and "LT" not in e["sounding"]
+    assert "refused: the root of 'Sustnd808Bs' is not measured" in rework.writes([e])[-1]
+    dev, t = _scratch_device(donor)
+    with pytest.raises(rework.ReworkError, match="line cannot be written"):
+        _build(dev, [e], d)
+    assert t.sent == []
+    done = _build(dev, [e], d, kits_only=True)
+    assert done["failed"] is None and done["kits"] == [120] and done["patterns"] == []
+
+
+def test_steps_only_runs_while_the_line_is_blocked(scratch):
+    d, spec, donor = scratch
+    s = _with_line(spec, root=None)
+    s["slots"][0]["steps"] = [{"vars": "A", "inst": "CH", "step": 3, "sub": "1/2"}]
+    (e,) = rework.plan(s, d)
+    mine = Pattern.from_bytes(donor)
+    mine.set_steps("A", "CH", "x.x.............")
+    dev, t = make_device(patterns={119: mine.to_bytes()}, kits={})
+    done = _build(dev, [e], d, steps_only=True)
+    assert done["failed"] is None and done["patterns"] == ["8-08"]
+    assert Pattern.from_bytes(t.slots["pattern"][119]).get_step("A", "CH", 2)["sub"] == "1/2"
+
+
+def test_a_roll_on_a_blocked_lines_note_is_not_a_typo(scratch):
+    d, spec, _ = scratch
+    s = _with_line(spec, root=None)
+    s["slots"][0]["steps"] = [{"vars": "B", "inst": "LT", "step": 8, "sub": "1/2"}]    # a note
+    (e,) = rework.plan(s, d)
+    assert e["line_blocked"]
+    s["slots"][0]["steps"][0]["step"] = 2                                              # a rest
+    with pytest.raises(rework.ReworkError, match="no hit: B LT 2"):
+        rework.plan(s, d)
+
+
+def test_a_note_out_of_fine_tunes_reach_is_refused_not_clamped(scratch):
+    d, spec, _ = scratch
+    line = {"inst": "LT", "notes": {"B": NOTES.replace("F1", "C2")}}                   # +7 from F1
+    with pytest.raises(rework.ReworkError, match="^8-08: line, variation B: .*exceeds fine tune"):
+        rework.plan(_with_line(spec, line=line), d)
+
+
+def test_rolls_apply_to_the_beats_hits_and_a_step_with_no_hit_is_refused(scratch):
+    d, spec, donor = scratch
+    roll = {"vars": "B", "inst": "CH", "steps": [15, 16], "sub": "1/3", "sub_prob": 60, "velocity": 90}
+    spec["slots"][0]["steps"] = [roll]
+    (e,) = rework.plan(spec, d)
+    assert e["step_extras"] == []                             # the spec's own are not "Already there"
+    assert "ratchet 1/3" in rework.writes([e])[-1]
+    p = rework.build_pattern(donor, dict(e))
+    for n in (14, 15):
+        st = p.get_step("B", "CH", n)
+        assert (st["sub"], st["sub_prob"], st["velocity"]) == ("1/3", 60, 90)
+    assert p.get_step("B", "CH", 13)["sub"] is None
+    spec["slots"][0]["steps"] = [{**roll, "vars": "AB"}]      # A has no hit on 16
+    with pytest.raises(rework.ReworkError, match="no hit: A CH 16"):
+        rework.plan(spec, d)
+
+
+def test_the_cue_sheet_says_a_slot_is_written_from_scratch(scratch):
+    from datetime import date
+    from tr8s.cuesheet import render_rework
+    d, spec, _ = scratch
+    spec["slots"][0]["steps"] = [{"vars": "B", "inst": "CH", "step": 15, "sub": "1/3"}]
+    md = render_rework(spec, rework.plan(spec, d), date(2026, 11, 29))
+    assert "| 140 | 120 | written from scratch on the empty 6-15 |" in md        # the running order
+    assert "· energy None · written from scratch on the empty 6-15 · about" in md     # the page
+    assert "made from" not in md and "Already there" not in md
+    assert "- Added: CH step 15 in B: ratchet 1/3" in md
+    assert "- LT (yellow) is silent until its 808 line is written." in md
+    assert "Bass voice" not in md
+
+
+def test_the_cue_sheet_names_the_808_line_once_it_is_written(scratch):
+    from datetime import date
+    from tr8s.cuesheet import render_rework
+    d, spec, _ = scratch
+    s = _with_line(spec)
+    md = render_rework(s, rework.plan(s, d), date(2026, 11, 29))
+    assert "It plays an 808 line written in Fine Tune motion, so its CTRL knob is free" in md
+    assert "silent until" not in md and "recorded" not in md.split("### Voices")[1].split("###")[0]
+
+
+def test_the_shipped_trap_acid_slot_builds_offline(scratch):
+    import pathlib
+    d, _, donor = scratch
+    spec = rework.load_spec(pathlib.Path(__file__).parents[1] / "library/sets/poly-acid.json")
+    (slot,) = [s for s in spec["slots"] if s["slot"] == "8-08"]
+    spec = {**spec, "slots": [slot]}
+    (e,) = rework.plan(spec, d)
+    assert [(r["variation"], r["role"], r["hits"]) for r in e["route"]] == [
+        ("A", "intro", 9), ("B", "main", 13), ("C", "main", 21), ("D", "break (no kick)", 10),
+        ("E", "drop", 22), ("F", "peak", 23), ("G", "peak", 24), ("H", "lead-out", 11)]
+    assert (e["intro"], e["lead_out"]) == ("A", "H")
+    assert e["roles"] == {**rework.DEFAULT_ROLE, "LT": "acid"}
+    assert not {"odd1", "odd2"} & set(e["roles"].values())
+    assert e["pitched_motion"] == [] and e["tune_lines"] == [] and e["poly_tracks"] == []
+    assert e["from_scratch"] and e["line"] is None and "line_blocked" not in e
+    assert set(slot["fm1"]["plays"]) == {r["variation"] for r in e["route"]}
+    assert all(v == [] for v in slot["fm1"]["plays"].values()) and slot["fm1"]["load"] == "C"
+    assert {"slot": "8-08", "inst": "LT"} in spec["fm1"]["measure"]
+    assert slot["kit"]["BD"] == {"tone": "808 Bass1 Long", "decay": 140}
+    p = rework.build_pattern(donor, dict(e))
+    assert all(p.get_steps(v, "BD")[8] == "." for v in "ABCDEFGH")      # no kick on beat 3
+    assert p.get_steps("A", "BD") == "." * 16                           # the intro has no kick
+    assert [i for i in TRACKS if p.get_steps("A", i) != "." * 16] == ["HT", "CH"]     # hats and a shout
+    assert all(p.get_steps(v, "BD")[0] == "x" for v in "BCEFGH")        # the kick is back by the 1
+    for v in "BCDEFG":                                                  # snare 100, clap 55 on step 9
+        assert (p.get_step(v, "SD", 8)["velocity"], p.get_step(v, "HC", 8)["velocity"]) == (100, 55), v
+    assert p.get_steps("H", "SD") == p.get_steps("H", "HC") == "." * 16
+    assert max(p.get_step(b, i, n)["velocity"] for b in range(10) for i in TRACKS for n in range(16)) == 100
+    assert all(p.get_motion(b, i, n)["tune"] is None for b in range(10) for i in TRACKS for n in range(16))
+    assert all(p.get_steps(b, i) == "." * 16 for b in (8, 9) for i in TRACKS)      # fill-ins stay empty
+    # the slot's fm1 block against fm1_plan itself, with stand-in roots
+    root = {"pc": "A", "note": "A1", "cents": 0, "clear": True}
+    stand_in = {**spec, "fm1": {**spec["fm1"], "roots": {pj["key_from"]: root
+                                                         for pj in spec["fm1"]["projects"].values()}}}
+    (planned,) = rework.fm1_plan(stand_in, [e])["slots"]
+    assert planned["load"] == "C" and all(r["plays"] == [] for r in planned["rows"])
+
+
+def test_rework_preview_of_a_from_scratch_slot_opens_no_device(scratch, monkeypatch, capsys):
+    from tr8s import cli
+    d, spec, _ = scratch
+
+    def no_device(*a, **kw):
+        raise AssertionError("a preview opened the device")
+    monkeypatch.setattr("tr8s.device.Device", no_device)
+    monkeypatch.setattr(cli, "studio_running", lambda pidfile=None: 4242)
+    spec_file = d / "spec.json"
+    spec_file.write_text(json.dumps(dict(spec, survey=str(d))))
+    assert cli.main(["rework", str(spec_file), "--preview", "--only", "8-08"]) == 0
+    out = capsys.readouterr()
+    assert "written from scratch on the empty 6-15  route A=intro" in out.out
+    assert "pattern 8-08: written from scratch on the empty 6-15" in out.err
+
+
+def test_rework_preview_of_a_copied_slot_keeps_its_tempo_and_kit(survey, monkeypatch, capsys):
+    from tr8s import cli
+    d, spec, _ = survey
+    monkeypatch.setattr(cli, "studio_running", lambda pidfile=None: 4242)
+    spec_file = d / "spec.json"
+    spec_file.write_text(json.dumps(dict(spec, survey=str(d))))
+    assert cli.main(["rework", str(spec_file), "--preview"]) == 0
+    (e,) = rework.plan(spec, d)
+    assert f"copy of 5-01 {e['source_name']!r} ({e['source_tempo']:g}, kit {e['source_kit_panel']})  route " \
+        in capsys.readouterr().out

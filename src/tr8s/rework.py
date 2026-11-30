@@ -16,6 +16,45 @@ set's tempo and a role. Building one slot:
 what would be written. `build()` writes: first one pattern this process owns (the last
 slot), so that every kit commit re-points a slot of the set and `Device` repairs it; then
 every kit; then every pattern -- kits before patterns, docs/PROTOCOL.md.
+
+A FROM-SCRATCH slot is one with a `beat`: it is written in the spec instead of copied. Its
+source is an empty DONOR pattern, one with no hit and no motion in any of its ten blocks
+(A-H and both fill-ins), at scale 16 and shuffle 0 (the beat's characters are straight
+16ths). Name, tempo, kit, `steps`, `master_prob`, `soften` and the kit
+design work as on any slot. Roles, the route through A-H and the rest of what the cue sheet
+says are measured from the pattern as built offline, not from the donor.
+
+Any slot may name `intro` and `lead_out`, one variation each (see `route`): the intro opens
+the route even without a kick, the lead-out closes it.
+
+`beat` gives 16 characters per variation and instrument: `x` is a hit at velocity 100, `o`
+one at 55, `.` none. There is no accent character (accents stay at 100 or below); any other
+velocity comes from a `steps` entry. A key is one or more of the letters A-H, and each
+variation and instrument is given once across all keys. A two-letter key like "BD" means
+variations B and D, but reads like the instrument: use one key per variation, or keys that
+cannot be mistaken. There is no key for the two fill-in blocks: fills are never written.
+
+    "beat": {"A": {"BD": "x...............", "CH": "x.x.x.x.x.x.x.x."},
+             "B": {"BD": "x......x..x.....", "SD": "........x......."}}
+
+`line` is optional, needs a `beat`, and writes one pitched line (an 808) as Fine Tune
+motion on the slot's `acid` instrument (`melody.write`): 16 notes or rests per key. The beat
+gives that instrument no string in a variation the line names. `velocity` is 100 (the
+default) or 55, the two levels `melody.write` has in that range; any other value is refused.
+For an exact velocity, use a `steps` entry.
+
+    "line": {"inst": "LT", "notes": {"F": "F1 . . . . . . F1 . . G#1 . . . . ."}}
+
+The notes are pitched against the measured root of that instrument's tone
+(spec["fm1"]["roots"]): no root is guessed. A note beyond Fine Tune's reach (about 5.2
+semitones either way) is refused, never clamped. Until the root is measured (`tr8s roots
+SPEC --slot 8-NN`) the slot is planned without the line, its entry says why in
+`line_blocked`, and `build` refuses to write its pattern (`kits_only` and `steps_only` still
+run).
+
+`steps` entries apply after the beat and the line, so that is where rolls go ("sub": "1/3",
+"sub_prob", "velocity"). On a from-scratch slot an entry naming a step with no hit is
+refused when the set is planned.
 """
 
 from __future__ import annotations
@@ -25,10 +64,12 @@ import json
 import time
 from pathlib import Path
 
+from . import melody
 from .device import DeviceError, check_blob, panel_to_slot, slot_to_panel
 from .kit import CTRL_BASE, CTRL_SEL, INST_FX_TYPES, REC_STRIDE, TRACKS, Kit, KitError, ctrl_code
-from .pattern import PROB_STEP, STEPS, SUB_CODES, VARIATIONS, VELOCITY_MAX, VELOCITY_NORMAL, Pattern
-from .survey import analyse_pattern
+from .pattern import (NBLOCKS, PROB_STEP, STEPS, SUB_CODES, VARIATIONS, VELOCITY, VELOCITY_MAX,
+                      VELOCITY_NORMAL, Pattern)
+from .survey import BLOCK_NAMES, analyse_block, analyse_pattern
 
 # The fader palette, confirmed on the panel 2026-11-13 (docs/PROTOCOL.md).
 ROLE_COLOURS = {
@@ -90,23 +131,30 @@ def roles(analysis: dict) -> dict:
     return out
 
 
-def route(analysis: dict) -> list:
+def route(analysis: dict, lead_out: str | None = None, intro: str | None = None) -> list:
     """A playing route through A-H from what each variation measures: lightest with a kick
     first, the kickless (or lightest) one as the break, the densest last. Advice for the cue
-    sheet; the pattern itself is not reordered."""
+    sheet; the pattern itself is not reordered.
+
+    `intro` names the variation that opens the route even without a kick (a hats-only intro
+    would otherwise be taken for the break). `lead_out` names the variation that closes it,
+    whatever it holds. Each takes part in no other role, and is ignored if it holds nothing."""
     d = {v: b for v, b in analysis["detail"].items() if v in "ABCDEFGH"}
     if not d:
         return []
+    first = intro if intro in d else None
+    last = lead_out if lead_out in d else None
+    pool = [v for v in d if v not in (first, last)]
     kick = {v: "BD" in b["tracks"] for v, b in d.items()}
     hits = {v: b["hits"] for v, b in d.items()}
-    breaks = sorted([v for v in d if not kick[v]], key=lambda v: (hits[v], v))
-    rest = sorted([v for v in d if kick[v]], key=lambda v: (hits[v], v))
+    breaks = sorted([v for v in pool if not kick[v]], key=lambda v: (hits[v], v))
+    rest = sorted([v for v in pool if kick[v]], key=lambda v: (hits[v], v))
     out = []
 
     def add(v, role):
         out.append({"variation": v, "role": role, "hits": hits[v]})
 
-    intro = rest.pop(0) if rest else None
+    intro = first or (rest.pop(0) if rest else None)
     brk, brk_role = None, None
     if breaks:
         brk, brk_role = breaks.pop(0), "break (no kick)"
@@ -123,6 +171,8 @@ def route(analysis: dict) -> list:
         add(v, "drop" if n == 0 else "peak")
     for v in breaks:
         add(v, "breather (no kick)")
+    if last:
+        add(last, "lead-out")
     return out
 
 
@@ -165,6 +215,11 @@ def load_spec(path) -> dict:
         seen.add(s["slot"])
         for n, st in enumerate(s.get("steps") or [], 1):
             check_step_entry(st, f"slot {s['slot']}: steps[{n}]")
+        check_route_keys(s)
+        if s.get("beat") is not None:
+            check_beat(s)
+        if s.get("line") is not None:
+            check_line(s)
         mp = s.get("master_prob")
         if mp is not None and not (isinstance(mp, int) and not isinstance(mp, bool) and -100 <= mp <= 100):
             raise ReworkError(f"slot {s['slot']}: master_prob is -100..100")
@@ -260,6 +315,167 @@ def describe_step_entry(st: dict) -> str:
     return f"{st['inst']} step{'s' if len(_entry_steps(st)) > 1 else ''} {steps} in {st['vars']}: {', '.join(what)}{add}"
 
 
+# ------------------------------------------------------------------ from-scratch slots
+
+ROUTE_KEYS = ("intro", "lead_out")
+BEAT_CHARS = "xo."            # no "X": accents stay at 100 or below
+LINE_KEYS = {"inst", "notes", "velocity"}
+LINE_VELOCITIES = (VELOCITY["x"], VELOCITY["o"])      # the default first: what melody.write writes
+
+
+def _check_vars_key(key, where: str):
+    if not key or not isinstance(key, str) or set(key) - set(VARIATIONS):
+        raise ReworkError(f"{where}: key {key!r} must be letters from {VARIATIONS}")
+
+
+def check_route_keys(slot: dict):
+    """`intro` and `lead_out`: one variation each, two different ones (see `route`)."""
+    got = {}
+    for k in ROUTE_KEYS:
+        v = slot.get(k)
+        if v is None:
+            continue
+        if not isinstance(v, str) or len(v) != 1 or v not in VARIATIONS:
+            raise ReworkError(f"slot {slot['slot']}: {k} is one variation, one of {VARIATIONS}")
+        got[k] = v
+    if len(got) == 2 and len(set(got.values())) == 1:
+        raise ReworkError(f"slot {slot['slot']}: intro and lead_out are both {got['intro']}")
+
+
+def check_beat(slot: dict):
+    """A slot's `beat`: {variations: {instrument: 16 characters of BEAT_CHARS}}."""
+    where = f"slot {slot['slot']}: beat"
+    beat = slot["beat"]
+    if not isinstance(beat, dict):
+        raise ReworkError(f"{where}: must be an object")
+    seen, hits = set(), 0
+    for key, tracks in beat.items():
+        _check_vars_key(key, where)
+        if not isinstance(tracks, dict):
+            raise ReworkError(f"{where} {key}: must be an object of instrument: steps")
+        for inst, steps in tracks.items():
+            if inst not in TRACKS:
+                raise ReworkError(f"{where} {key}: {inst!r} is not one of {TRACKS}")
+            if not isinstance(steps, str) or len(steps) != STEPS or set(steps) - set(BEAT_CHARS):
+                raise ReworkError(f"{where} {key} {inst}: give exactly {STEPS} characters of "
+                                  f"{' '.join(BEAT_CHARS)}")
+            for var in key:
+                if (var, inst) in seen:
+                    raise ReworkError(f"{where}: {inst} in variation {var} is given twice")
+                seen.add((var, inst))
+            hits += STEPS - steps.count(".")
+    if not hits:
+        raise ReworkError(f"{where}: there is no hit in it")
+
+
+def check_line(slot: dict):
+    """A slot's `line`: {"inst": its acid voice, "notes": {variations: "16 tokens"}, "velocity"?}.
+    Call after check_beat."""
+    where = f"slot {slot['slot']}: line"
+    line, beat = slot["line"], slot.get("beat")
+    if beat is None:
+        raise ReworkError(f"{where}: a line needs a beat")
+    if not isinstance(line, dict):
+        raise ReworkError(f"{where}: must be an object")
+    unknown = set(line) - LINE_KEYS
+    if unknown:
+        raise ReworkError(f"{where}: unknown keys {sorted(unknown)}")
+    inst = line.get("inst")
+    if inst not in TRACKS or inst != slot.get("acid"):
+        raise ReworkError(f"{where}: inst must be the slot's acid voice, {slot.get('acid')!r}")
+    notes = line.get("notes")
+    if not isinstance(notes, dict) or not notes:
+        raise ReworkError(f"{where}: notes must be an object of variations: notes")
+    seen = set()
+    for key, tokens in notes.items():
+        _check_vars_key(key, where)
+        if not isinstance(tokens, str) or len(tokens.split()) != STEPS:
+            raise ReworkError(f"{where} {key}: give exactly {STEPS} notes or rests")
+        try:
+            melody.parse(tokens)
+        except melody.MelodyError as err:
+            raise ReworkError(f"{where} {key}: {err}") from None
+        for var in key:
+            if var in seen:
+                raise ReworkError(f"{where}: variation {var} is given twice")
+            seen.add(var)
+            if any(var in k and inst in tracks for k, tracks in beat.items()):
+                raise ReworkError(f"{where}: the beat gives {inst} steps in variation {var}, "
+                                  "which the line would replace")
+    vel = line.get("velocity")
+    if vel is not None and not (isinstance(vel, int) and vel in LINE_VELOCITIES):
+        raise ReworkError(f"{where}: velocity is {' or '.join(map(str, LINE_VELOCITIES))}; for an "
+                          "exact velocity, use a `steps` entry")
+
+
+def _line_vars(line: dict) -> list:
+    return [v for v in VARIATIONS if any(v in key for key in line["notes"])]
+
+
+def write_beat(p: Pattern, beat: dict, line: dict | None = None, root: str | None = None):
+    """Write a `beat` into `p`, then the `line`, if any, as Fine Tune motion against `root`."""
+    for key, tracks in beat.items():
+        for var in key:
+            for inst, steps in tracks.items():
+                p.set_steps(var, inst, steps)
+    if not line:
+        return
+    for key, notes in line["notes"].items():
+        for var in key:
+            try:
+                melody.write(p, var, line["inst"], notes, root, mode="fine",
+                             velocity=line.get("velocity", LINE_VELOCITIES[0]), strict=True)
+            except melody.MelodyError as err:
+                raise ReworkError(f"line, variation {var}: {err}") from None
+
+
+def beat_root(spec: dict, slot: dict) -> str:
+    """The note the line's tone sounds at tune 0, from its measured root. No key is guessed."""
+    inst = slot["line"]["inst"]
+    tone = ((slot.get("kit") or {}).get(inst) or {}).get("tone")
+    if tone is None:
+        raise ReworkError(f"the slot's kit names no tone on {inst}, so its line has no root")
+    r = _measured((spec.get("fm1") or {}).get("roots") or {}, tone)
+    if r is None:
+        raise ReworkError(f"the root of {tone!r} is not measured (or not clearly); measure it: "
+                          f"`tr8s roots SPEC --slot {slot['slot']}`. No key is guessed")
+    return r["note"]
+
+
+def _check_empty_donor(blob: bytes, where: str):
+    p = Pattern.from_bytes(blob)
+    used = []
+    for blk in range(NBLOCKS):                        # analyse_pattern's "empty" is A-H only
+        b = analyse_block(p, blk)
+        if b["hits"] or b["motion"]:
+            used.append(BLOCK_NAMES[blk])
+    if used:
+        raise ReworkError(f"{where} is not empty (hits or motion in {' '.join(used)}): a beat is "
+                          "written on an empty donor pattern")
+    if p.scale != "16" or p.shuffle:                  # the beat's 16 characters are 16th notes, straight
+        raise ReworkError(f"{where} has scale {p.scale} and shuffle {p.shuffle}: a beat is written "
+                          "in straight 16ths (scale 16, shuffle 0), so its donor must be too")
+
+
+def _build_scratch(donor: bytes, e: dict) -> bytes:
+    """A from-scratch slot's pattern, built offline. A `steps` entry with no hit to change is a
+    typo, and refused. While the line is blocked, an entry on one of its notes is not one."""
+    trial = dict(e)                                   # build_pattern notes what it did in it
+    try:
+        p = build_pattern(donor, trial)
+    except ReworkError as err:
+        raise ReworkError(f"{e['panel']}: {err}") from None
+    skipped = (trial.get("steps_applied") or {}).get("skipped") or []
+    if e.get("line_blocked"):
+        line = e["line"]
+        later = {f"{var} {line['inst']} {n}" for key, notes in line["notes"].items() for var in key
+                 for n, midi in enumerate(melody.parse(notes), 1) if midi is not None}
+        skipped = [x for x in skipped if x not in later]
+    if skipped:
+        raise ReworkError(f"{e['panel']}: steps change a step with no hit: {', '.join(skipped)}")
+    return p.to_bytes()
+
+
 def _slot(panel: str) -> int:
     b, n = panel.split("-")
     return panel_to_slot(int(b), int(n))
@@ -279,10 +495,44 @@ def plan(spec: dict, survey_dir) -> list:
         if why:
             raise ReworkError(f"{s['slot']}: source {s['source']}: {why}")
         a = analyse_pattern(pblob, src)
-        if a.get("empty"):
+        beat = s.get("beat")
+        if beat is not None:
+            _check_empty_donor(pblob, f"{s['slot']}: source {s['source']}")
+        elif a.get("empty"):
             raise ReworkError(f"{s['slot']}: source {s['source']} is empty")
         src_kit = pblob[18] - 1
         name = f"{i:02d} {s['label']}"[:16]
+        e = {
+            "index": i, "slot": dst, "panel": slot_to_panel(dst), "source": src,
+            "source_panel": s["source"], "source_name": a["name"], "source_tempo": a["tempo"],
+            "source_sha256": sha(pblob), "name": name, "bpm": s["bpm"], "role": s.get("role", ""),
+            "energy": s.get("energy"), "notes": s.get("notes", ""),
+            "kit": dst, "kit_panel": dst + 1, "source_kit": src_kit, "source_kit_panel": src_kit + 1,
+            "kit_design": s.get("kit"), "ctrl": bool(s.get("ctrl", spec.get("ctrl"))),
+            "coarse_to_fine": s.get("coarse_to_fine", []),
+            "clear_ctrl": s.get("clear_ctrl", []), "acid": s.get("acid"),
+            "soften": s.get("soften", spec.get("soften")),
+            "keep_lines": s.get("keep_lines", [s["acid"]] if s.get("acid") else []),
+            "steps": s.get("steps", []),
+            "intro": s.get("intro"), "lead_out": s.get("lead_out"),
+            "master_prob": s.get("master_prob"),
+            "step_extras": a.get("step_extras", []),       # the source's own: none on an empty donor
+        }
+        content = pblob                    # the pattern the roles, route and lines are read from
+        if beat is not None:
+            e.update(beat=beat, line=s.get("line"), from_scratch=True)
+            if e["line"]:
+                try:
+                    e["line_root"] = beat_root(spec, s)
+                except ReworkError as err:   # planned without the line: `tr8s roots` plans first
+                    e["line_blocked"] = str(err)
+            content = _build_scratch(pblob, e)
+            a = analyse_pattern(content, src)
+            e["sounding"] = [inst for inst in TRACKS
+                             if any(inst in b["tracks"] for v, b in a["detail"].items() if v in VARIATIONS)]
+        for k in ROUTE_KEYS:
+            if s.get(k) and s[k] not in a["detail"]:
+                raise ReworkError(f"{s['slot']}: {k} {s[k]} holds no hit in the pattern")
         r = roles(a)
         if s.get("acid"):
             for inst, role in list(r.items()):
@@ -292,27 +542,15 @@ def plan(spec: dict, survey_dir) -> list:
             odd = [i for i in TRACKS if r[i] in ("odd", "odd1", "odd2")]
             for n, inst in enumerate(odd):
                 r[inst] = "odd1" if n == 0 else "odd2" if n == 1 else DEFAULT_ROLE[inst]
-        out.append({
-            "index": i, "slot": dst, "panel": slot_to_panel(dst), "source": src,
-            "source_panel": s["source"], "source_name": a["name"], "source_tempo": a["tempo"],
-            "source_sha256": sha(pblob), "name": name, "bpm": s["bpm"], "role": s.get("role", ""),
-            "energy": s.get("energy"), "notes": s.get("notes", ""),
-            "kit": dst, "kit_panel": dst + 1, "source_kit": src_kit, "source_kit_panel": src_kit + 1,
+        e.update({
             "roles": r, "colours": {inst: ROLE_COLOURS[role] for inst, role in r.items()},
-            "route": route(a), "blocks": a["blocks"], "poly_tracks": a["poly_tracks"],
+            "route": route(a, s.get("lead_out"), s.get("intro")), "blocks": a["blocks"], "poly_tracks": a["poly_tracks"],
             "pitched_motion": a["pitched_motion"],
-            "kit_design": s.get("kit"), "ctrl": bool(s.get("ctrl", spec.get("ctrl"))),
-            "coarse_to_fine": s.get("coarse_to_fine", []),
-            "clear_ctrl": s.get("clear_ctrl", []), "acid": s.get("acid"),
-            "tune_lines": tune_lines(pblob),
-            "tune_offsets": tune_offsets(pblob, s.get("acid")),
+            "tune_lines": tune_lines(content),
+            "tune_offsets": tune_offsets(content, s.get("acid")),
             "shuffle": a.get("shuffle", 0),
-            "soften": s.get("soften", spec.get("soften")),
-            "keep_lines": s.get("keep_lines", [s["acid"]] if s.get("acid") else []),
-            "steps": s.get("steps", []),
-            "master_prob": s.get("master_prob"),
-            "step_extras": a.get("step_extras", []),
         })
+        out.append(e)
     kits = [e["kit"] for e in out]
     if len(set(kits)) != len(kits):
         raise ReworkError("two slots would share a kit")
@@ -323,6 +561,25 @@ def _pattern_settings(e: dict) -> str:
     out = "".join(f"; {describe_step_entry(st)}" for st in e.get("steps") or [])
     if e.get("master_prob") is not None:
         out += f"; Master Probability {e['master_prob']:+d} %"
+    return out
+
+
+def made_from(e: dict) -> str:
+    """Where a slot's pattern comes from, as the preview and the cue sheet say it."""
+    if e.get("from_scratch"):
+        return f"written from scratch on the empty {e['source_panel']}"
+    return f"copy of {e['source_panel']} {e['source_name']!r}"
+
+
+def _scratch_settings(e: dict) -> str:
+    if not e.get("from_scratch"):
+        return ""
+    out = f"; hits in {' '.join(e['blocks'])}"
+    line = e.get("line")
+    if e.get("line_blocked"):
+        out += f"; line on {line['inst']} refused: {e['line_blocked']}"
+    elif line:
+        out += f"; line on {line['inst']} in {' '.join(_line_vars(line))}"
     return out
 
 
@@ -346,14 +603,16 @@ def writes(entries: list, kits_only: bool = False, steps_only: bool = False,
         w.append(f"kit {e['kit_panel']}: {what}; named {e['name']!r}, colours by role{ctrl}{fx}")
     if kits_only:
         return w + ["no pattern content is written (--kits-only)"]
-    w += [f"pattern {e['panel']}: copy of {e['source_panel']} {e['source_name']!r}, named "
-          f"{e['name']!r}, {e['bpm']:g} BPM, kit {e['kit_panel']}" + _pattern_settings(e)
+    w += [f"pattern {e['panel']}: {made_from(e)}, named {e['name']!r}, {e['bpm']:g} BPM, kit "
+          f"{e['kit_panel']}" + _scratch_settings(e) + _pattern_settings(e)
           for e in entries]
     return w
 
 
 def build_pattern(src_blob: bytes, e: dict) -> Pattern:
     p = Pattern.from_bytes(src_blob)
+    if e.get("beat"):                       # no root, no line (`build` refuses a blocked one)
+        write_beat(p, e["beat"], e.get("line") if e.get("line_root") else None, e.get("line_root"))
     if e.get("coarse_to_fine"):
         e["converted"] = coarse_to_fine(p, e["coarse_to_fine"])
     if e.get("clear_ctrl"):
@@ -399,6 +658,9 @@ def build(dev, entries: list, survey_dir, pause: float = 1.5, sleep=time.sleep, 
     `steps_only` writes no kit and rebuilds nothing: each slot's current pattern is read, its
     `steps` entries and `master_prob` are applied there, and it is written back only if that
     changed something. A planned step with no hit is reported, not added (unless `add`).
+
+    A chosen from-scratch slot whose line is blocked (`line_blocked`) is refused before the
+    machine is read, unless `kits_only` or `steps_only`: neither rebuilds its pattern.
     """
     d = Path(survey_dir)
     if only:
@@ -407,6 +669,10 @@ def build(dev, entries: list, survey_dir, pause: float = 1.5, sleep=time.sleep, 
         entries = [e for e in entries if e["panel"] in set(only)]
         if not entries:
             raise ReworkError(f"none of {sorted(only)} is a slot of this set")
+    if not (kits_only or steps_only):
+        blocked = [f"{e['panel']}: {e['line_blocked']}" for e in entries if e.get("line_blocked")]
+        if blocked:
+            raise ReworkError("the line cannot be written. " + "; ".join(blocked))
     done = {"owned": None, "kits": [], "patterns": [], "failed": None}
 
     def fail(stage, e, err):

@@ -38,7 +38,10 @@ before relying on it.
   (p.9). A two-variation chain makes a 2-bar phrase: a peak variation answered by a busier one.
 - **Timing [check]:** press the next variation during the bar before you want it.
 - **Each pattern's cue sheet gives a route:** intro → mains → break → drop → peaks, measured
-  from what each variation holds. The route is advice. Leave a variation that is working.
+  from what each variation holds. The route is advice. Leave a variation that is working. A slot
+  can also be written from scratch (a `beat` in the spec, described in `src/tr8s/rework.py`); its
+  route is measured the same way. A route may open with a kickless intro and close with a
+  lead-out variation (`intro`, `lead_out` in the spec); the sheet says so.
 
 ## Fills
 
@@ -49,6 +52,9 @@ before relying on it.
   a break so a fill does not land on the silence.
 - **Scatter as a fill** (FILL IN type `SCATTER`; hold `MANUAL TRIG` and turn the knob for the
   depth, p.10): a glitched stutter of the loop. Best on the last bar before a drop.
+- **A pattern written from scratch has empty fill-ins** (the tool never writes them), so
+  `MANUAL TRIG` and AUTO FILL IN would play silence. Its cue sheet leaves AUTO FILL IN off and
+  points to the SCATTER type instead.
 
 ## Mutes and solo
 
