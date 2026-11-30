@@ -1,6 +1,6 @@
 # Set: poly-acid
 
-Built 2026-11-29 by `tr8s rework` · 16 patterns · about 66 minutes · bank 8, kits 113-128
+Built 2026-11-30 by `tr8s rework` · 16 patterns · about 66 minutes · bank 8, kits 113-128
 
 ## Rig
 
@@ -510,7 +510,7 @@ The ride carries a pitched line (tune motion): ride it on its fader.
 
 Mood lift: trap acid · 140 BPM · energy 0.6 · written from scratch on the empty 6-15 · about 3.9 min
 
-Half-time trap: snare on beat 3 with a soft clap under it. A is hats and a shout, no kick; H leads out into 8-09 with the kick back.
+Half-time trap: snare on beat 3 with a soft clap under it. A is hats only, no kick; H leads out into 8-09 with the kick back.
 
 ### Kit 120
 
@@ -532,7 +532,7 @@ Half-time trap: snare on beat 3 with a soft clap under it. A is hats and a shout
 
 | Bar | Var | Role | Bars | Hits |
 |---|---|---|---|---|
-| 1 | A | intro | 16 | 9 |
+| 1 | A | intro | 16 | 8 |
 | 17 | B | main | 16 | 13 |
 | 33 | C | main | 16 | 21 |
 | 49 | D | break (no kick) | 16 | 10 |
@@ -544,6 +544,13 @@ Half-time trap: snare on beat 3 with a soft clap under it. A is hats and a shout
 ### Voices
 
 - LT (yellow) is silent until its 808 line is written.
+
+### Steps
+
+- Added: CH step 15 in AH: ratchet 1/3
+- Added: CH steps 7, 15 in BD: ratchet 1/3
+- Added: CH steps 7, 15, 16 in CE: ratchet 1/3
+- Added: CH steps 7, 8, 15, 16 in FG: ratchet 1/3
 
 ### Moves
 

@@ -1057,7 +1057,7 @@
    "energy": 0.6,
    "label": "TRAP ACID",
    "role": "Mood lift: trap acid",
-   "notes": "Half-time trap: snare on beat 3 with a soft clap under it. A is hats and a shout, no kick; H leads out into 8-09 with the kick back.",
+   "notes": "Half-time trap: snare on beat 3 with a soft clap under it. A is hats only, no kick; H leads out into 8-09 with the kick back.",
    "acid": "LT",
    "intro": "A",
    "lead_out": "H",
@@ -1111,10 +1111,49 @@
     },
     "load": "C"
    },
+   "steps": [
+    {
+     "vars": "AH",
+     "inst": "CH",
+     "steps": [
+      15
+     ],
+     "sub": "1/3"
+    },
+    {
+     "vars": "BD",
+     "inst": "CH",
+     "steps": [
+      7,
+      15
+     ],
+     "sub": "1/3"
+    },
+    {
+     "vars": "CE",
+     "inst": "CH",
+     "steps": [
+      7,
+      15,
+      16
+     ],
+     "sub": "1/3"
+    },
+    {
+     "vars": "FG",
+     "inst": "CH",
+     "steps": [
+      7,
+      8,
+      15,
+      16
+     ],
+     "sub": "1/3"
+    }
+   ],
    "beat": {
     "A": {
-     "CH": "x.x.x.x.x.x.x.x.",
-     "HT": "............x..."
+     "CH": "x.x.x.x.x.x.x.x."
     },
     "B": {
      "BD": "x......x..x.....",
