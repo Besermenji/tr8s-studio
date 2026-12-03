@@ -288,7 +288,8 @@ def resolve_fx(rows: list, type_name: str, inst: str, avoid=(), third_party: boo
 
 def merge_design(defaults: dict, own: dict) -> dict:
     """An instrument's kit design over the set's defaults. Its own `fx` or `fx_from` replaces a
-    default of either, so the two never meet; a null INST FX key replaces nothing."""
+    default of either, so the two never meet. A null INST FX key is the same as one left out, so
+    it does not remove a default; `"fx": "THRU"` switches a default off for one instrument."""
     defaults, own = ({k: v for k, v in d.items() if not (k in FX_KEYS and v is None)}
                      for d in (defaults, own))
     if "fx" in own or "fx_from" in own:
@@ -669,11 +670,10 @@ def writes(entries: list, kits_only: bool = False, steps_only: bool = False,
         else:
             what = f"copy of kit {e['source_kit_panel']} (from {e['source_panel']})"
         ctrl = ", CTRL knobs by role (CTRL Sel = User)" if e.get("ctrl") and e.get("kit_design") else ""
-        fx = "".join(f", {i} INST FX from kit {t['fx_from']['kit']}/{t['fx_from']['inst']}"
-                     for i, t in (e.get("kit_design") or {}).items() if t.get("fx_from"))
-        donors = e.get("fx_donors", {})                # from `design_kits`: every `fx` resolved
-        fx += "".join(f", {i} INST FX {x['fx']} from kit {x['from']['kit']}/{x['from']['inst']}"
-                      for i, x in donors.items() if x["own"] or fresh_kits)
+        donors = e.get("fx_donors", {})                # from `design_kits`: `fx` and `fx_from`
+        fx = "".join(f", {i} INST FX {x['fx'] + ' ' if x['fx'] else ''}from kit "
+                     f"{x['from']['kit']}/{x['from']['inst']}"
+                     for i, x in donors.items() if x["from"] and (x["own"] or fresh_kits))
         if not fresh_kits and not all(x["own"] for x in donors.values()):
             fx += ", the default INST FX is not set (only --fresh-kits sets it)"
         w.append(f"kit {e['kit_panel']}: {what}; named {e['name']!r}, colours by role{ctrl}{fx}")
@@ -1095,11 +1095,13 @@ def sample_donors(survey_dir, tones: dict, avoid=()) -> dict:
     return out
 
 
-def design_kits(spec: dict, entries: list, survey_dir) -> dict:
+def design_kits(spec: dict, entries: list, survey_dir, fresh_kits: bool = True) -> dict:
     """
     Every slot's new kit, built offline: index -> (Kit, notes). {} when no slot designs one.
-    Each design's `fx` is resolved to a donor here, or refused, and kept on its entry as
-    `fx_donors` for the preview. `plan` does not need one: the cue sheet, the FM-1 and `roots`
+    Each design's `fx` is resolved to a donor here, or refused, and every INST FX donor is kept
+    on its entry as `fx_donors` for the preview. Without `fresh_kits` an INST FX that comes from
+    `kit_defaults` alone is not looked up: `patch_kit` never writes it, so a default nothing can
+    give does not stop that build. `plan` needs no donor: the cue sheet, the FM-1 and `roots`
     work without any kit read.
     """
     from .kit import Kit
@@ -1128,17 +1130,21 @@ def design_kits(spec: dict, entries: list, survey_dir) -> dict:
         design = {i: merge_design(defaults, v) for i, v in e["kit_design"].items()}
         out[e["index"]] = design_kit(base, donors, design, tones, e["name"], e["colours"])
         for inst, v in design.items():
-            src = v.get("fx_from")
-            if v.get("fx") is not None:
+            name, src = v.get("fx"), v.get("fx_from")
+            if name is None and src is None:
+                continue
+            own = any(e["kit_design"][inst].get(key) is not None for key in ("fx", "fx_from"))
+            if not (own or fresh_kits):
+                e.setdefault("fx_donors", {})[inst] = {"fx": name, "own": False, "from": None}
+                continue
+            if name is not None:
                 if fx_rows is None:
                     fx_rows = inst_fx_dir(d)
-                src = resolve_fx(fx_rows, v["fx"], inst, avoid=own_kits,
+                src = resolve_fx(fx_rows, name, inst, avoid=own_kits,
                                  third_party=v.get("fx_third_party", False),
                                  where=f"{e['panel']}: kit {inst}")
-                e.setdefault("fx_donors", {})[inst] = {
-                    "fx": v["fx"], "own": e["kit_design"][inst].get("fx") is not None, "from": src}
-            if src is not None:
-                out[e["index"]][1].append(apply_fx_from(out[e["index"]][0], inst, src, d, e["name"]))
+            out[e["index"]][1].append(apply_fx_from(out[e["index"]][0], inst, src, d, e["name"]))
+            e.setdefault("fx_donors", {})[inst] = {"fx": name, "own": own, "from": src}
         if e.get("ctrl"):
             k, notes = out[e["index"]]
             notes.extend(apply_ctrl(k, e["roles"], tones, e["name"]))
