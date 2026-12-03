@@ -43,7 +43,7 @@ gives that instrument no string in a variation the line names. `velocity` is 100
 default) or 55, the two levels `melody.write` has in that range; any other value is refused.
 For an exact velocity, use a `steps` entry.
 
-    "line": {"inst": "LT", "notes": {"F": "F1 . . . . . . F1 . . G#1 . . . . ."}}
+    "line": {"inst": "MT", "notes": {"F": "F1 . . . F1 . . . . G#1 . . . . . ."}}
 
 The notes are pitched against the measured root of that instrument's tone
 (spec["fm1"]["roots"]): no root is guessed. A note beyond Fine Tune's reach (about 5.2

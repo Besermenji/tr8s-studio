@@ -22,7 +22,8 @@ from ..history import HISTORY
 from ..midi_backends import TransportError
 from ..synth import minitone as mt
 from ..synth.port import Fm1Error
-from ._core import DEFAULT_KEYS, DEFAULT_LINE, ToolError, _music_dir, _slot, fm1, opt, tool
+from ._core import (DEFAULT_KEYS, DEFAULT_LINE, ToolError, _music_dir, _slot, _writing, fm1,
+                    opt, tool)
 from ._core import device as _device_helper
 from .kit import kit_auto_build
 from .pattern import pattern_set_header
@@ -287,9 +288,8 @@ def set_build(name, tracks, start_slot=None):
             raise ToolError(f"the FM-1 is not reachable, nothing was written: {e}") from None
 
     d = _music_dir() / "sets"
-    d.mkdir(parents=True, exist_ok=True)
     files = _files(name)
-    with open(files["inputs"], "w") as f:
+    with _writing(d), open(files["inputs"], "w") as f:
         f.write(json.dumps({"name": name, "tracks": p["tracks"]}, indent=2) + "\n")
     written = [files["inputs"]]
 

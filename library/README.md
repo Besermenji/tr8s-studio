@@ -70,6 +70,8 @@ is the cue sheet to play it from. `library.list` does not list them.
 export TR8S_SETS=~/my-music
 ```
 
+The value is an absolute path (`~` is fine); a relative one is refused.
+
 Unset, they go here in `library/`, where git ignores `sets/` and `synth/` but
 not a saved track. With it set, `library.list` and `library.load` see both the
 tracks in this directory and the saved ones; a saved track hides one here of the

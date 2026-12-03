@@ -25,6 +25,7 @@ Design rules:
 
 from __future__ import annotations
 
+import contextlib
 import inspect
 import os
 import re
@@ -208,6 +209,24 @@ def _library_dir() -> Path:
 
 def _music_dir() -> Path:
     """Where the player's own music is written: $TR8S_SETS, else the repo's library/.
-    Sets go in its sets/, synth exports in its synth/, saved tracks at its top."""
+    Sets go in its sets/, synth exports in its synth/, saved tracks at its top.
+    A relative value is refused: it would mean a different place in every directory a
+    program starts in, this repo included."""
     env = os.environ.get("TR8S_SETS")
-    return Path(env).expanduser() if env else _library_dir()
+    if not env:
+        return _library_dir()
+    d = Path(os.path.expanduser(env))          # an unknown ~user stays as it is, so relative
+    if not d.is_absolute():
+        raise ToolError(f"TR8S_SETS={env!r} is not an absolute path (~ is allowed)")
+    return d
+
+
+@contextlib.contextmanager
+def _writing(d: Path):
+    """Make `d` and write in it; a failure is a ToolError that names where and why."""
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        yield
+    except OSError as e:
+        raise ToolError(f"cannot write in {d}: {e.strerror or e} "
+                        "(TR8S_SETS says where these files go)") from None
