@@ -17,6 +17,7 @@ cannot hear the tones; the kit reads and your ears settle it.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from .kit import INST_FX_TYPES, Kit
@@ -200,6 +201,14 @@ def inst_fx_name(code: int) -> str:
     return INST_FX_TYPES[code] if code < len(INST_FX_TYPES) else f"type {code}"
 
 
+def kit_files(d):
+    """(panel number, path) for each kit read in a survey directory, in name order. The number
+    is None for a file that matches kit_*.bin but is not named as a read is, kit_NNN.bin."""
+    for f in sorted(Path(d).glob("kit_*.bin")):
+        m = re.fullmatch(r"kit_(\d{3})\.bin", f.name)
+        yield (int(m[1]) + 1 if m else None), f
+
+
 def inst_fx_dir(d) -> list:
     """
     Which INST FX each instrument of each kit in a survey directory holds: one row per kit and
@@ -209,12 +218,11 @@ def inst_fx_dir(d) -> list:
     """
     from .device import check_blob
     rows = []
-    for f in sorted(Path(d).glob("kit_*.bin")):
+    for panel, f in kit_files(d):
         blob = f.read_bytes()
-        panel = int(f.stem.split("_")[1]) + 1
-        why = check_blob("kit", blob)
+        why = "not named kit_NNN.bin" if panel is None else check_blob("kit", blob)
         if why:
-            rows.append({"kit": panel, "error": why})
+            rows.append({"kit": panel, "file": f.name, "error": why})
             continue
         k = Kit.from_bytes(blob)
         for inst in TRACKS:
@@ -243,7 +251,7 @@ def inst_fx_report(rows: list) -> str:
         out += [f"| {n}{' (third party)' if third else ''} | {name} | {', '.join(insts)} |"
                 for (n, name, third), insts in sorted(kits.items())]
     if bad:
-        out += ["", "## Refused", ""] + [f"- kit {r['kit']}: {r['error']}" for r in bad]
+        out += ["", "## Refused", ""] + [f"- {r['file']}: {r['error']}" for r in bad]
     return "\n".join(out) + "\n"
 
 

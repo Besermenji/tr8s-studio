@@ -70,7 +70,7 @@ from .kit import CTRL_BASE, CTRL_SEL, INST_FX_TYPES, REC_STRIDE, TRACKS, Kit, Ki
 from .pattern import (NBLOCKS, PROB_STEP, STEPS, SUB_CODES, VARIATIONS, VELOCITY, VELOCITY_MAX,
                       VELOCITY_NORMAL, Pattern)
 from .survey import (BLOCK_NAMES, THIRD_PARTY_KITS, analyse_block, analyse_pattern, inst_fx_dir,
-                     inst_fx_name)
+                     inst_fx_name, kit_files)
 
 # The fader palette, confirmed on the panel 2026-11-13 (docs/PROTOCOL.md).
 ROLE_COLOURS = {
@@ -224,22 +224,35 @@ def load_spec(path) -> dict:
         mp = s.get("master_prob")
         if mp is not None and not (isinstance(mp, int) and not isinstance(mp, bool) and -100 <= mp <= 100):
             raise ReworkError(f"slot {s['slot']}: master_prob is -100..100")
-        for inst, v in (s.get("kit") or {}).items():
-            check_fx(v, f"slot {s['slot']}: kit {inst}")
-    check_fx(spec.get("kit_defaults", {}), "kit_defaults")
+        check_kit_design(s.get("kit"), f"slot {s['slot']}: kit")
+    defaults = spec.get("kit_defaults")
+    if defaults is not None:
+        if not isinstance(defaults, dict):
+            raise ReworkError("kit_defaults is an object of design keys")
+        check_fx(defaults, "kit_defaults")
     return spec
 
 
 FX_KEYS = ("fx", "fx_from", "fx_third_party")
 
 
+def check_kit_design(design, where: str):
+    if design is None:
+        return
+    if not isinstance(design, dict) or not all(isinstance(v, dict) for v in design.values()):
+        raise ReworkError(f'{where} is {{instrument: {{"tone": ..., ...}}}}')
+    for inst, v in design.items():
+        check_fx(v, f"{where} {inst}")
+
+
 def check_fx(v: dict, where: str):
-    """Refuse a design's INST FX keys that cannot mean anything, before any survey is read."""
-    if "fx" in v:
+    """Refuse a design's INST FX keys that cannot mean anything, before any survey is read.
+    A key given as null is the same as one left out."""
+    if v.get("fx") is not None:
         _check_fx_type(v["fx"], where)
-        if "fx_from" in v:
+        if v.get("fx_from") is not None:
             raise ReworkError(f"{where}: give fx or fx_from, not both")
-    if not isinstance(v.get("fx_third_party", False), bool):
+    if v.get("fx_third_party") is not None and not isinstance(v["fx_third_party"], bool):
         raise ReworkError(f"{where}: fx_third_party is true or false")
 
 
@@ -273,38 +286,15 @@ def resolve_fx(rows: list, type_name: str, inst: str, avoid=(), third_party: boo
     return {"kit": best["kit"], "inst": best["inst"]}
 
 
-def _resolve_set_fx(entries: list, survey_dir):
-    """Give every entry whose design names `fx` its donors (`fx_donors`: instrument -> fx_from)."""
-    rows = None
-    own = {e["kit_panel"] for e in entries}
-    for e in entries:
-        for inst, v in (e.get("kit_design") or {}).items():
-            if "fx" not in v:
-                continue
-            if rows is None:
-                rows = inst_fx_dir(survey_dir)
-            e.setdefault("fx_donors", {})[inst] = resolve_fx(
-                rows, v["fx"], inst, avoid=own, third_party=v.get("fx_third_party", False),
-                where=f"{e['panel']}: kit {inst}")
-
-
-def _with_fx_defaults(design: dict | None, defaults: dict) -> dict | None:
-    """A slot's kit design with the set's default INST FX keys filled in, so that the preview and
-    `patch_kit` see them. An instrument's own `fx` or `fx_from` replaces a default of either."""
-    fx = {k: defaults[k] for k in FX_KEYS if k in defaults}
-    if not design or not fx:
-        return design
-    return {i: merge_design(fx, v) for i, v in design.items()}
-
-
 def merge_design(defaults: dict, own: dict) -> dict:
     """An instrument's kit design over the set's defaults. Its own `fx` or `fx_from` replaces a
-    default of either, so the two never meet."""
-    out = dict(defaults)
+    default of either, so the two never meet; a null INST FX key replaces nothing."""
+    defaults, own = ({k: v for k, v in d.items() if not (k in FX_KEYS and v is None)}
+                     for d in (defaults, own))
     if "fx" in own or "fx_from" in own:
-        out.pop("fx", None)
-        out.pop("fx_from", None)
-    return {**out, **own}
+        defaults.pop("fx", None)
+        defaults.pop("fx_from", None)
+    return {**defaults, **own}
 
 
 STEP_SETTINGS = ("velocity", "sub", "prob", "sub_prob")
@@ -589,8 +579,7 @@ def plan(spec: dict, survey_dir) -> list:
             "source_sha256": sha(pblob), "name": name, "bpm": s["bpm"], "role": s.get("role", ""),
             "energy": s.get("energy"), "notes": s.get("notes", ""),
             "kit": dst, "kit_panel": dst + 1, "source_kit": src_kit, "source_kit_panel": src_kit + 1,
-            "kit_design": _with_fx_defaults(s.get("kit"), spec.get("kit_defaults", {})),
-            "ctrl": bool(s.get("ctrl", spec.get("ctrl"))),
+            "kit_design": s.get("kit"), "ctrl": bool(s.get("ctrl", spec.get("ctrl"))),
             "coarse_to_fine": s.get("coarse_to_fine", []),
             "clear_ctrl": s.get("clear_ctrl", []), "acid": s.get("acid"),
             "soften": s.get("soften", spec.get("soften")),
@@ -636,7 +625,6 @@ def plan(spec: dict, survey_dir) -> list:
     kits = [e["kit"] for e in out]
     if len(set(kits)) != len(kits):
         raise ReworkError("two slots would share a kit")
-    _resolve_set_fx(out, d)
     return out
 
 
@@ -683,8 +671,11 @@ def writes(entries: list, kits_only: bool = False, steps_only: bool = False,
         ctrl = ", CTRL knobs by role (CTRL Sel = User)" if e.get("ctrl") and e.get("kit_design") else ""
         fx = "".join(f", {i} INST FX from kit {t['fx_from']['kit']}/{t['fx_from']['inst']}"
                      for i, t in (e.get("kit_design") or {}).items() if t.get("fx_from"))
-        fx += "".join(f", {i} INST FX {e['kit_design'][i]['fx']} from kit {src['kit']}/{src['inst']}"
-                      for i, src in e.get("fx_donors", {}).items())
+        donors = e.get("fx_donors", {})                # from `design_kits`: every `fx` resolved
+        fx += "".join(f", {i} INST FX {x['fx']} from kit {x['from']['kit']}/{x['from']['inst']}"
+                      for i, x in donors.items() if x["own"] or fresh_kits)
+        if not fresh_kits and not all(x["own"] for x in donors.values()):
+            fx += ", the default INST FX is not set (only --fresh-kits sets it)"
         w.append(f"kit {e['kit_panel']}: {what}; named {e['name']!r}, colours by role{ctrl}{fx}")
     if kits_only:
         return w + ["no pattern content is written (--kits-only)"]
@@ -1001,7 +992,8 @@ def patch_kit(current: Kit, designed: Kit, design: dict, ctrl: bool = False) -> 
     that keeps its tone gets only the spec's fields (tune, decay, pan, sends). With `ctrl`, CTRL Sel
     and the per-instrument CTRL assignments come from the design too. Everything else stays as the
     machine holds it: LFO, INST FX, sample parameters, whatever was set on the panel. An
-    instrument whose design names `fx` or `fx_from` takes the designed INST FX block as well.
+    instrument whose own design names `fx` or `fx_from` takes the designed INST FX block as well;
+    one named only in `kit_defaults` does not.
     Returns (kit, what changed).
     """
     k = current.copy()
@@ -1014,7 +1006,7 @@ def patch_kit(current: Kit, designed: Kit, design: dict, ctrl: bool = False) -> 
         k.set_color(inst, designed.color(inst))
         if inst not in (design or {}):
             continue
-        named = design[inst].get("fx") or design[inst].get("fx_from")
+        named = any(design[inst].get(key) is not None for key in ("fx", "fx_from"))
         if named and k.inst_fx(inst) != designed.inst_fx(inst):
             k.set_inst_fx(inst, designed.inst_fx(inst))
             changed.append(f"{inst} INST FX")
@@ -1080,9 +1072,8 @@ def sample_donors(survey_dir, tones: dict, avoid=()) -> dict:
     from collections import Counter
     from .kit import Kit
     found = []
-    for f in sorted(Path(survey_dir).glob("kit_*.bin")):
-        n = int(f.stem.split("_")[1]) + 1
-        if n in avoid:
+    for n, f in kit_files(survey_dir):
+        if n is None or n in avoid:
             continue
         blob = f.read_bytes()
         if check_blob("kit", blob):
@@ -1105,7 +1096,12 @@ def sample_donors(survey_dir, tones: dict, avoid=()) -> dict:
 
 
 def design_kits(spec: dict, entries: list, survey_dir) -> dict:
-    """Every slot's new kit, built offline: index -> (Kit, notes). {} when no slot designs one."""
+    """
+    Every slot's new kit, built offline: index -> (Kit, notes). {} when no slot designs one.
+    Each design's `fx` is resolved to a donor here, or refused, and kept on its entry as
+    `fx_donors` for the preview. `plan` does not need one: the cue sheet, the FM-1 and `roots`
+    work without any kit read.
+    """
     from .kit import Kit
     if not any(e.get("kit_design") for e in entries):
         return {}                                       # plain copies need no tone list or base kit
@@ -1122,7 +1118,9 @@ def design_kits(spec: dict, entries: list, survey_dir) -> dict:
     if base.name.strip() != "DEFAULT":
         raise ReworkError(f"base kit {base_file} is {base.name!r}, expected the blank DEFAULT kit")
     donors = sample_donors(d, tones, avoid=THIRD_PARTY_KITS)
-    defaults = spec.get("kit_defaults", {})
+    defaults = spec.get("kit_defaults") or {}
+    own_kits = {e["kit_panel"] for e in entries}
+    fx_rows = None
     out = {}
     for e in entries:
         if not e.get("kit_design"):
@@ -1130,8 +1128,16 @@ def design_kits(spec: dict, entries: list, survey_dir) -> dict:
         design = {i: merge_design(defaults, v) for i, v in e["kit_design"].items()}
         out[e["index"]] = design_kit(base, donors, design, tones, e["name"], e["colours"])
         for inst, v in design.items():
-            src = e.get("fx_donors", {}).get(inst) or v.get("fx_from")
-            if src:
+            src = v.get("fx_from")
+            if v.get("fx") is not None:
+                if fx_rows is None:
+                    fx_rows = inst_fx_dir(d)
+                src = resolve_fx(fx_rows, v["fx"], inst, avoid=own_kits,
+                                 third_party=v.get("fx_third_party", False),
+                                 where=f"{e['panel']}: kit {inst}")
+                e.setdefault("fx_donors", {})[inst] = {
+                    "fx": v["fx"], "own": e["kit_design"][inst].get("fx") is not None, "from": src}
+            if src is not None:
                 out[e["index"]][1].append(apply_fx_from(out[e["index"]][0], inst, src, d, e["name"]))
         if e.get("ctrl"):
             k, notes = out[e["index"]]
@@ -1141,7 +1147,9 @@ def design_kits(spec: dict, entries: list, survey_dir) -> dict:
 
 def apply_fx_from(k: Kit, inst: str, src: dict, survey_dir, name: str = "") -> str:
     """Copy a donor instrument's whole INST FX block into `k`. `src` is
-    {"kit": panel kit number, "inst": "LT"}, read from the survey's kit file."""
+    {"kit": panel kit number, "inst": "LT"}, read from the survey's kit file. A donor named
+    outright is taken as asked: `resolve_fx`'s limits (blank, third party, the set's own kits)
+    are for picking one."""
     if not isinstance(src, dict) or set(src) != {"kit", "inst"} or src["inst"] not in TRACKS \
             or not isinstance(src["kit"], int) or not 1 <= src["kit"] <= 128:
         raise ReworkError(f"{name}/{inst}: fx_from is {{\"kit\": 1-128, \"inst\": one of {TRACKS}}}")

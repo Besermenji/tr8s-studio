@@ -1048,6 +1048,9 @@ def test_fx_resolves_to_the_same_instrument_then_the_lowest_kit(tmp_path):
     ({"HT": {"tone": "x", "fx": "DRIVE", "fx_from": {"kit": 30, "inst": "LT"}}}, {}, "not both"),
     ({"HT": {"tone": "x", "fx": "DRIVE", "fx_third_party": "yes"}}, {}, "true or false"),
     ({"HT": {"tone": "x"}}, {"fx": "FUZZ"}, "no INST FX type 'FUZZ'"),
+    ({"HT": {"tone": "x"}}, ["fx"], "kit_defaults is an object"),
+    ({"HT": "909 Bass1"}, {}, "slot 8-16: kit is"),
+    (["HT"], {}, "slot 8-16: kit is"),
 ])
 def test_a_spec_with_unusable_fx_keys_is_refused(tmp_path, kit, defaults, why):
     f = tmp_path / "spec.json"
@@ -1057,26 +1060,48 @@ def test_a_spec_with_unusable_fx_keys_is_refused(tmp_path, kit, defaults, why):
         rework.load_spec(f)
 
 
-def test_a_planned_set_takes_its_inst_fx_from_the_survey(survey):
-    d, spec, _ = survey
-    spec["slots"][0]["kit"] = {"HT": {"tone": "909 Bass1", "fx": "CRUSHER"},
-                               "CH": {"tone": "909 Bass1"}}
+@pytest.mark.parametrize("kit, defaults", [
+    (None, None),
+    ({"HT": {"tone": "x", "fx": "DRIVE", "fx_from": None}}, {}),
+    ({"HT": {"tone": "x", "fx": None, "fx_from": None, "fx_third_party": None}}, None),
+])
+def test_a_null_in_a_spec_is_the_same_as_leaving_it_out(tmp_path, kit, defaults):
+    f = tmp_path / "spec.json"
+    f.write_text(json.dumps({"slots": [{"slot": "8-16", "source": "5-01", "bpm": 130, "label": "T",
+                                        "kit": kit}], "kit_defaults": defaults}))
+    rework.load_spec(f)
+
+
+def test_a_null_fx_key_does_not_replace_a_default():
+    assert rework.merge_design({"fx": "CRUSHER"}, {"fx_from": None, "fx": None}) == {"fx": "CRUSHER"}
+    assert rework.merge_design({"fx": None, "decay": 90}, {"tone": "x"}) == {"decay": 90, "tone": "x"}
+
+
+def _designable(d, spec, kit: dict):
+    """Give the made-up survey what designing a kit needs: the blank base kit and a tone list."""
+    spec["slots"][0]["kit"] = kit
     spec["base_kit"] = 100
     base = Kit.from_bytes(load_fixture_kit())
     base.name = "DEFAULT"
+    for inst in TRACKS:
+        base.set_inst_fx(inst, bytes(32))
     (d / "kit_099.bin").write_bytes(base.to_bytes())
     (d / "tones.json").write_text(json.dumps({"0": {"name": "909 Bass1", "type": "ACB"}}))
+
+
+def test_a_planned_set_takes_its_inst_fx_from_the_survey(survey):
+    d, spec, _ = survey
+    _designable(d, spec, {"HT": {"tone": "909 Bass1", "fx": "CRUSHER"}, "CH": {"tone": "909 Bass1"}})
     _fx_donor(d, 128, {"HT": _fx_block(12, 9)})                          # the set's own kit
+    entries = rework.plan(spec, d)                                       # no donor needed yet
     with pytest.raises(rework.ReworkError, match="8-16: kit HT: .*CRUSHER"):
-        rework.plan(spec, d)
+        rework.design_kits(spec, entries, d)
     _fx_donor(d, 30, {"LT": _fx_block(12, 5)})
-    entries = rework.plan(spec, d)
     (e,) = entries
-    assert e["fx_donors"] == {"HT": {"kit": 30, "inst": "LT"}}
-    assert any("HT INST FX CRUSHER from kit 30/LT" in w for w in rework.writes(entries))
     designed, notes = rework.design_kits(spec, entries, d)[e["index"]]
     assert designed.inst_fx("HT") == _fx_block(12, 5)
     assert "HT INST FX CRUSHER from kit 30 FX30/LT" in notes
+    assert any("HT INST FX CRUSHER from kit 30/LT" in w for w in rework.writes(entries))
     current = designed.copy()
     current.set_inst_fx("HT", bytes(32))
     current.set_inst_fx("CH", _fx_block(1))                              # set on the panel
@@ -1085,13 +1110,36 @@ def test_a_planned_set_takes_its_inst_fx_from_the_survey(survey):
     assert k.inst_fx("CH") == _fx_block(1)
 
 
-def test_a_default_fx_applies_unless_the_instrument_names_its_own(survey):
+@pytest.mark.parametrize("defaults", [{"fx": "CRUSHER"}, {"fx_from": {"kit": 30, "inst": "LT"}}])
+def test_a_default_inst_fx_reaches_new_kits_but_never_undoes_a_panel_edit(survey, defaults):
     d, spec, _ = survey
-    spec["kit_defaults"] = {"fx": "CRUSHER"}
-    spec["slots"][0]["kit"] = {"HT": {"tone": "x"},
-                               "CH": {"tone": "x", "fx_from": {"kit": 30, "inst": "LT"}}}
-    _fx_donor(d, 30, {"LT": _fx_block(12)})
-    (e,) = rework.plan(spec, d)
-    assert e["fx_donors"] == {"HT": {"kit": 30, "inst": "LT"}}
-    assert e["kit_design"]["HT"]["fx"] == "CRUSHER" and "fx" not in e["kit_design"]["CH"]
-    assert spec["slots"][0]["kit"]["HT"] == {"tone": "x"}                # the spec is left alone
+    _designable(d, spec, {"HT": {"tone": "909 Bass1"},
+                          "CH": {"tone": "909 Bass1", "fx_from": {"kit": 31, "inst": "LT"}}})
+    spec["kit_defaults"] = defaults
+    _fx_donor(d, 30, {"LT": _fx_block(12, 5)})
+    _fx_donor(d, 31, {"LT": _fx_block(1, 2)})
+    entries = rework.plan(spec, d)
+    (e,) = entries
+    designed, _ = rework.design_kits(spec, entries, d)[e["index"]]
+    assert designed.inst_fx("HT") == _fx_block(12, 5)                    # a new kit takes it
+    assert designed.inst_fx("CH") == _fx_block(1, 2)                     # its own replaces it
+    current = designed.copy()
+    current.set_inst_fx("HT", _fx_block(15, 7))                          # set on the panel
+    current.set_inst_fx("CH", bytes(32))
+    k, what = rework.patch_kit(current, designed, e["kit_design"])
+    assert k.inst_fx("HT") == _fx_block(15, 7) and "HT INST FX" not in what
+    assert k.inst_fx("CH") == _fx_block(1, 2)
+    if "fx" in defaults:
+        kept = "\n".join(rework.writes(entries))
+        assert "HT INST FX" not in kept and "only --fresh-kits sets it" in kept
+        assert "HT INST FX CRUSHER from kit 30/LT" in "\n".join(rework.writes(entries, fresh_kits=True))
+
+
+def test_a_cue_sheet_needs_no_kit_read_for_a_design_that_names_fx(survey, monkeypatch):
+    from tr8s import cli
+    d, spec, _ = survey
+    spec["slots"][0]["kit"] = {"HT": {"tone": "909 Bass1", "fx": "CRUSHER"}}
+    monkeypatch.setattr(cli, "studio_running", lambda pidfile=None: 4242)
+    spec_file = d / "spec.json"
+    spec_file.write_text(json.dumps(dict(spec, survey=str(d))))
+    assert cli.main(["rework", str(spec_file), "--sheet"]) == 0

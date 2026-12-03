@@ -467,10 +467,16 @@ fits the Reference Manual's list order (p.34): `0` THRU, `1` HPF, `2` LPF, `3` L
 The parameter bytes (`+5..+22`) are not mapped, and `+23..+31` are always zero.
 [V] Copying a whole block from factory kit 77 "EXPCID" (its LT, type `10`) onto another
 kit's instrument carries the drive over. `rework` does this with a kit design's `fx_from`.
-A design may instead name the type, `"fx": "CRUSHER"`: planning the set picks a donor from the
-surveyed kits (`tr8s survey --kinds kit` lists them by type in `inst_fx.md`). A block with a
-type but all of `+5..+22` zero is never a donor, unless it is THRU. Kits 1-16, bought ones, are
-donors only with `"fx_third_party": true`.
+A design may instead name the type, `"fx": "CRUSHER"`: the preview and the build pick a donor
+from the surveyed kits, and refuse a type none of them can give. `tr8s survey --read --kinds kit`
+reads the kits and lists them by type in `inst_fx.md`; without `--read` it lists the reads already
+in `--dir`. A block with a type but all of `+5..+22` zero is never picked, unless it is THRU.
+Neither is a kit of the set itself, and kits 1-16, bought ones, only with
+`"fx_third_party": true`. `fx_from` names its donor outright, so none of these limits apply to it:
+one naming a kit of the set copies the survey's read of that kit, from before the build.
+
+An instrument's own `fx` or `fx_from` is also set on the kit the machine already holds. One in
+`kit_defaults` only reaches kits built new (`--fresh-kits`), so it never undoes a panel edit.
 
 ## Kit record: the unidentified bytes, swept
 

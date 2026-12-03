@@ -89,7 +89,27 @@ def test_inst_fx_survey_says_which_kit_and_instrument_holds_each_type(tmp_path):
     md = survey.inst_fx_report(rows)
     assert "## CRUSHER" in md and "## THRU" in md and "## DRIVE" not in md
     assert "| 3 (third party) | FXA | LT |" in md and "| 41 | FXB | CH (blank) |" in md
-    assert "2 kits read, 1 refused" in md
+    assert "2 kits read, 1 refused" in md and "- kit_041.bin: " in md
+
+
+def test_a_stray_file_among_the_kit_reads_is_listed_not_fatal(tmp_path):
+    from tr8s import rework
+    _fx_kit(tmp_path / "kit_040.bin", "FXB", {})
+    _fx_kit(tmp_path / "kit_012_old.bin", "FXC", {})
+    _fx_kit(tmp_path / "kit_base.bin", "FXD", {})
+    rows = survey.inst_fx_dir(tmp_path)
+    assert {r["kit"] for r in rows if "error" not in r} == {41}
+    assert [r["file"] for r in rows if "error" in r] == ["kit_012_old.bin", "kit_base.bin"]
+    assert "- kit_base.bin: not named kit_NNN.bin" in survey.inst_fx_report(rows)
+    assert rework.sample_donors(tmp_path, {}) == {}
+
+
+def test_survey_of_kits_refuses_a_directory_with_no_kit_read(tmp_path, monkeypatch, capsys):
+    from tr8s import cli
+    monkeypatch.setattr(cli, "studio_running", lambda pidfile=None: None)
+    new = tmp_path / "new"
+    assert cli.main(["survey", "--dir", str(new), "--kinds", "kit"]) == 1
+    assert "--read --kinds kit" in capsys.readouterr().err and not new.exists()
 
 
 def test_survey_of_kits_writes_the_inst_fx_report_offline(tmp_path, monkeypatch):
