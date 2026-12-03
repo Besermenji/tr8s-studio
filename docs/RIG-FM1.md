@@ -143,7 +143,8 @@ On paper it is the cue sheet line "pad 2 in at the break".
   The TR-8S's own melodic line then defaults to `none`.
 - Library JSON gains an optional `"synth"` block.
 - `set.build`: an ordered list of tracks becomes TR-8S slots, FM-1 project
-  slots and a markdown cue sheet (`library/sets/NAME.md`). `set.plan` shows the
+  slots and a markdown cue sheet (`sets/NAME.md` under `$TR8S_SETS`,
+  default `library/`). `set.plan` shows the
   same set and sheet without touching a device. The sheet lists each TR-8S slot
   with its FM-1 project, key, BPM and seed, which parts play in which section,
   how each track starts (a song from PLAY on the FM-1's SONG page, a plain loop

@@ -52,11 +52,25 @@ FM-1 parts (`target`, `voicing`, `key`, `energy`, `seed`, `length`, `override`,
 `arrange`, `bars`), not the notes, and not the FM-1 project slot, so a replay
 never overwrites one. `library.load` returns it, and `synth.send` with those
 inputs rebuilds the same parts. Files written by `synth.export` go in
-`library/synth/` (`.json`, `.mid`, `.syx`); `library.list` does not list them.
+`synth/` (`.json`, `.mid`, `.syx`); `library.list` does not list them.
 
 ## Sets
 
-`set.build` (or `tr8s set FILE.json`) writes a set to `library/sets/`:
+`set.build` (or `tr8s set FILE.json`) writes a set to `sets/`:
 `NAME.json` holds its tracks with every default filled in and every seed fixed,
-so `tr8s set library/sets/NAME.json` builds the same set again, and `NAME.md`
+so `tr8s set` on that file builds the same set again, and `NAME.md`
 is the cue sheet to play it from. `library.list` does not list them.
+
+## Where your own files go
+
+`sets/`, `synth/` and the tracks `library.save` keeps are written under
+`$TR8S_SETS`, so they can live outside this repo:
+
+```
+export TR8S_SETS=~/my-music
+```
+
+Unset, they go here in `library/`, where git ignores `sets/` and `synth/` but
+not a saved track. With it set, `library.list` and `library.load` see both the
+tracks in this directory and the saved ones; a saved track hides one here of the
+same name.

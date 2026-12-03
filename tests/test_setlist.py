@@ -52,8 +52,7 @@ def fm1(monkeypatch):
 
 @pytest.fixture
 def library(tmp_path, monkeypatch):
-    monkeypatch.setattr("tr8s.tools.setlist._library_dir", lambda: tmp_path)
-    monkeypatch.setattr("tr8s.tools.synth._library_dir", lambda: tmp_path)
+    monkeypatch.setenv("TR8S_SETS", str(tmp_path))
     return tmp_path
 
 
@@ -335,3 +334,23 @@ def test_render_is_pure_and_dated():
     p = setlist.plan("x", [{"style": "dub", "seed": 5}], 0, built_on=date(2026, 1, 2))
     assert cuesheet.render(p, date(2026, 1, 2)) == p["cue_sheet"]
     assert "Built 2026-01-02" in p["cue_sheet"]
+
+
+# ------------------------------------------------------------------ where the files go
+
+def test_a_set_goes_to_the_repos_library_unless_tr8s_sets_says_otherwise(no_devices, monkeypatch, tmp_path):
+    repo = Path(__file__).parents[1] / "library"
+    plan = lambda: tools.call("set.plan", {"name": "three", "tracks": THREE["tracks"], "start_slot": "1-01"})
+    assert plan()["files"]["inputs"] == str(repo / "sets" / "three.json")
+    monkeypatch.setenv("TR8S_SETS", "")                                  # set but empty: the default
+    assert plan()["files"]["inputs"] == str(repo / "sets" / "three.json")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("TR8S_SETS", "~/mine")
+    assert plan()["files"] == {"inputs": str(tmp_path / "mine" / "sets" / "three.json"),
+                               "cue_sheet": str(tmp_path / "mine" / "sets" / "three.md")}
+
+
+@pytest.mark.parametrize("name", ["set.plan", "set.build", "synth.export", "library.save", "library.list"])
+def test_the_tools_that_use_the_setting_name_it(name):
+    t = tools.REGISTRY[name]
+    assert "TR8S_SETS" in json.dumps([t["description"], t["input_schema"]])

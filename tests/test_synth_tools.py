@@ -34,8 +34,8 @@ def fm1(monkeypatch):
 @pytest.fixture
 def library(tmp_path, monkeypatch):
     """A throwaway library directory: nothing here may write into the repo's."""
-    monkeypatch.setattr("tr8s.tools.synth._library_dir", lambda: tmp_path)
     monkeypatch.setattr("tr8s.tools.library._library_dir", lambda: tmp_path)
+    monkeypatch.setenv("TR8S_SETS", str(tmp_path))
     return tmp_path
 
 
@@ -605,3 +605,25 @@ def test_overrides_carry_a_register_and_a_rhythm():
     assert [i for i, s in enumerate(parts[1].steps) if s.sounding] == [2, 6, 10, 14]
     with pytest.raises(ToolError, match="rhythm"):
         build(None, "A minor", None, 3, 16, {"1": {"shape": "bass", "engine": "DUALVCO", "rhythm": 4}})
+
+
+def test_saved_tracks_go_to_tr8s_sets_and_are_listed_with_the_repos(wired, monkeypatch, tmp_path):
+    repo, mine = tmp_path / "repo", tmp_path / "mine"
+    repo.mkdir()
+    shipped = json.dumps({"name": "SHIPPED", "variations": {}})
+    (repo / "demo.json").write_text(shipped)
+    monkeypatch.setattr("tr8s.tools.library._library_dir", lambda: repo)
+    monkeypatch.setenv("TR8S_SETS", str(mine))
+    save = {"slot": 0, "name": "own", "style": "techno", "key": "C minor"}
+    assert tools.call("library.save", save)["path"] == str(mine / "own.json")
+    listed = tools.call("library.list", {})
+    assert [t["name"] for t in listed["tracks"]] == ["demo", "own"] and listed["directory"] == str(mine)
+    assert tools.call("library.load", {"name": "own", "slot": 5})
+    with pytest.raises(ToolError, match="exists"):                      # the repo's name is taken too
+        tools.call("library.save", {**save, "name": "demo"})
+    tools.call("library.save", {**save, "name": "demo", "overwrite": True})
+    assert (repo / "demo.json").read_text() == shipped                  # never written once the setting is on
+    assert [t["name"] for t in tools.call("library.list", {})["tracks"]] == ["demo", "own"]
+    assert tools.call("library.list", {})["tracks"][0]["title"] != "SHIPPED"
+    with pytest.raises(ToolError, match="have demo, own"):
+        tools.call("library.load", {"name": "nope", "slot": 5})

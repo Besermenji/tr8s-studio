@@ -263,7 +263,9 @@ midi/                 the original exploratory scripts (hardcoded paths,
 ```
 
 Data — backups, the tone catalogue, the authoring template — lives under
-`$TR8S_DATA`, defaulting to `~/.local/share/tr8s`.
+`$TR8S_DATA`, defaulting to `~/.local/share/tr8s`. Sets, synth exports and saved
+tracks are written under `$TR8S_SETS`, defaulting to `library/`
+(`library/README.md`).
 
 ## Safety
 

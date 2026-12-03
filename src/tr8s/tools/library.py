@@ -18,12 +18,19 @@ from ..melody import write as melody_write
 from ..pattern import VARIATIONS, Pattern
 from ..tones import Catalog
 from ._core import (DEFAULT_KEYS, DEFAULT_LINE, REGISTRY, ToolError,
-                    _library_dir, _slot, opt, tool)
+                    _library_dir, _music_dir, _slot, opt, tool)
 from ._core import device as _device_helper
 from .pattern import pattern_import
 
+def _track_files() -> dict:
+    """name -> file: the repo's tracks and the saved ones ($TR8S_SETS). A saved track
+    hides a repo track of the same name."""
+    return {f.stem: f for d in (_library_dir(), _music_dir()) for f in sorted(d.glob("*.json"))}
+
+
 @tool("library.list",
-      "The finished tracks kept as JSON in the repo, with the style, key and "
+      "The finished tracks kept as JSON in the repo and those saved under "
+      "$TR8S_SETS (default: the repo's library/), with the style, key and "
       "tempo of each. These are known-good starting points -- loading one is "
       "usually better than generating from scratch when the user asks for "
       "something that already exists here.",
@@ -31,10 +38,11 @@ from .pattern import pattern_import
 def library_list():
     import json as _json
     out = []
-    d = _library_dir()
-    if not d.is_dir():
+    d = _music_dir()
+    files = _track_files()
+    if not files and not d.is_dir():
         return {"tracks": [], "note": f"no library directory at {d}"}
-    for f in sorted(d.glob("*.json")):
+    for _, f in sorted(files.items()):
         try:
             doc = _json.loads(f.read_text())
         except Exception as e:
@@ -59,8 +67,9 @@ SYNTH_KEYS = ("target", "voicing", "key", "energy", "seed", "length", "override"
       "Keep the track in a pattern slot in the library as JSON, with its style, "
       "key and seed so it can be rebuilt or varied, and optionally the FM-1 "
       "parts that go with it. Pass the `synth` block that track_create returned "
-      "(its inputs are stored, not the notes). Writes a file in the repo; the "
-      "device is only read. Refuses to replace a track unless overwrite=true.",
+      "(its inputs are stored, not the notes). Writes a file under "
+      "$TR8S_SETS (default: the repo's library/); the device is only read. "
+      "Refuses to replace a track unless overwrite=true.",
       {"slot": {"type": ["integer", "string"], "description": "the pattern to keep"},
        "name": {"type": "string", "description": "file name, letters, digits, - and _"},
        "style": {"type": "string"},
@@ -75,8 +84,8 @@ def library_save(slot, name, style, key, seed=None, about=None, synth=None, over
     name = str(name).strip().lower()
     if not re.fullmatch(r"[a-z0-9_-]{1,40}", name):
         raise ToolError("name: letters, digits, - and _ only (up to 40)")
-    f = _library_dir() / f"{name}.json"
-    if f.exists() and not overwrite:
+    f = _music_dir() / f"{name}.json"
+    if (f.exists() or name in _track_files()) and not overwrite:
         raise ToolError(f"library track {name!r} exists; pass overwrite=true to replace it")
     block = None
     if synth:
@@ -118,9 +127,10 @@ def library_save(slot, name, style, key, seed=None, about=None, synth=None, over
        "commit": opt({"type": "boolean"})}, mutates=True)
 def library_load(name, slot, commit=True):
     import json as _json
-    f = _library_dir() / f"{str(name).strip().lower()}.json"
-    if not f.is_file():
-        have = sorted(p.stem for p in _library_dir().glob("*.json"))
+    files = _track_files()
+    f = files.get(str(name).strip().lower())
+    if f is None:
+        have = sorted(files)
         raise ToolError(f"no library track {name!r}; have {', '.join(have)}")
     doc = _json.loads(f.read_text())
 

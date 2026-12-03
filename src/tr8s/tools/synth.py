@@ -12,7 +12,7 @@ import re
 
 from ..synth import minitone as mt
 from ..synth.port import Fm1Error
-from ._core import ToolError, _library_dir, close_fm1, fm1, opt, tool
+from ._core import ToolError, _music_dir, close_fm1, fm1, opt, tool
 
 _OVERRIDE = {"type": "object",
              "description": "per FM-1 track (0-5), replace the voicing: "
@@ -142,8 +142,9 @@ def synth_parts(style, key="C minor", energy=None, seed=0, length=16, override=N
 
 
 @tool("synth.export",
-      "Write the FM-1 parts for a style into library/synth/ as three files: "
-      "NAME.json (the inputs, to rebuild it), NAME.mid (one channel per track, "
+      "Write the FM-1 parts for a style into synth/ under $TR8S_SETS (default: "
+      "the repo's library/) as three files: NAME.json (the inputs, to "
+      "rebuild it), NAME.mid (one channel per track, "
       "to audition in a DAW or play into the FM-1) and NAME.syx (the editor "
       "frames that write the parts). Writes files only; no device is touched.",
       {"name": {"type": "string", "description": "file name, letters, digits, - and _"},
@@ -156,7 +157,7 @@ def synth_export(name, style, key="C minor", energy=None, seed=0, length=16, ove
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", name or ""):
         raise ToolError("name: letters, digits, - and _ only (up to 40)")
     parts = build(style, key, energy, seed, length, override)
-    d = _library_dir() / "synth"
+    d = _music_dir() / "synth"
     d.mkdir(parents=True, exist_ok=True)
     doc = {"target": "minitone", "style": style, "key": key, "energy": energy, "seed": seed,
            "length": length, "override": override or {}, "bpm": bpm, **summary(parts)}

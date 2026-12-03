@@ -145,7 +145,8 @@ def main(argv=None):
     sv.add_argument("--twice", action="store_true", help="read each slot twice and require the same bytes")
 
     rw = sub.add_parser("rework", help="build a set reworked from the machine's own patterns and "
-                                       "kits (library/sets/NAME.json with slots and sources)")
+                                       "kits (a NAME.json with slots and sources, kept in "
+                                       "$TR8S_SETS/sets; default library/sets)")
     rw.add_argument("file")
     rw.add_argument("--preview", action="store_true", help="say what would be written; touch nothing")
     rw.add_argument("--only", help="comma-separated slots (e.g. 8-09,8-10): write only their kits and "
@@ -176,7 +177,8 @@ def main(argv=None):
     rt.add_argument("--slot", help="comma-separated slots to measure (default every one in fm1.measure)")
 
     se = sub.add_parser("set", help="build a set from a JSON file and print its cue sheet")
-    se.add_argument("file", help="{name, start_slot?, tracks}; a library/sets/NAME.json works too")
+    se.add_argument("file", help="{name, start_slot?, tracks}; a NAME.json that set.build saved in "
+                                  "$TR8S_SETS/sets (default library/sets) works too")
     se.add_argument("--preview", action="store_true",
                     help="plan only (set.plan): no device is touched, no file written")
     se.add_argument("--json", action="store_true", help="print the full result instead of the sheet")

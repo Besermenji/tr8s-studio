@@ -26,6 +26,7 @@ Design rules:
 from __future__ import annotations
 
 import inspect
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -203,3 +204,10 @@ def _library_dir() -> Path:
     # tools became a package the path was left one level short (src/library)
     # and library.list quietly reported no tracks at all.
     return Path(__file__).resolve().parents[3] / "library"
+
+
+def _music_dir() -> Path:
+    """Where the player's own music is written: $TR8S_SETS, else the repo's library/.
+    Sets go in its sets/, synth exports in its synth/, saved tracks at its top."""
+    env = os.environ.get("TR8S_SETS")
+    return Path(env).expanduser() if env else _library_dir()
