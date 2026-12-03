@@ -361,7 +361,8 @@ def main(argv=None):
                 return 0
             only = [x.strip() for x in args.only.split(",")] if args.only else None
             try:
-                designed = rework.design_kits(spec, entries, survey_dir) if not args.sheet else {}
+                designed = rework.design_kits(spec, entries, survey_dir,
+                                              fresh_kits=args.fresh_kits) if not args.sheet else {}
             except rework.ReworkError as e:
                 print(f"error: {e}", file=sys.stderr)
                 return 1

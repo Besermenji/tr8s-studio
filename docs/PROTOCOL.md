@@ -476,7 +476,9 @@ Neither is a kit of the set itself, and kits 1-16, bought ones, only with
 one naming a kit of the set copies the survey's read of that kit, from before the build.
 
 An instrument's own `fx` or `fx_from` is also set on the kit the machine already holds. One in
-`kit_defaults` only reaches kits built new (`--fresh-kits`), so it never undoes a panel edit.
+`kit_defaults` only reaches kits built new (`--fresh-kits`), so it never undoes a panel edit;
+without `--fresh-kits` no donor is looked up for it. A null INST FX key is the same as one left
+out, so it does not remove a default: `"fx": "THRU"` switches one off for an instrument.
 
 ## Kit record: the unidentified bytes, swept
 

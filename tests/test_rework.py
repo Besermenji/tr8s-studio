@@ -1074,6 +1074,7 @@ def test_a_null_in_a_spec_is_the_same_as_leaving_it_out(tmp_path, kit, defaults)
 
 def test_a_null_fx_key_does_not_replace_a_default():
     assert rework.merge_design({"fx": "CRUSHER"}, {"fx_from": None, "fx": None}) == {"fx": "CRUSHER"}
+    assert rework.merge_design({"fx": "CRUSHER"}, {"fx": "THRU"}) == {"fx": "THRU"}   # the way off
     assert rework.merge_design({"fx": None, "decay": 90}, {"tone": "x"}) == {"decay": 90, "tone": "x"}
 
 
@@ -1129,10 +1130,31 @@ def test_a_default_inst_fx_reaches_new_kits_but_never_undoes_a_panel_edit(survey
     k, what = rework.patch_kit(current, designed, e["kit_design"])
     assert k.inst_fx("HT") == _fx_block(15, 7) and "HT INST FX" not in what
     assert k.inst_fx("CH") == _fx_block(1, 2)
-    if "fx" in defaults:
+    kind = "CRUSHER " if "fx" in defaults else ""
+    for patched in (False, True):                       # designed new, then designed to patch
+        if patched:
+            rework.design_kits(spec, entries, d, fresh_kits=False)
         kept = "\n".join(rework.writes(entries))
         assert "HT INST FX" not in kept and "only --fresh-kits sets it" in kept
-        assert "HT INST FX CRUSHER from kit 30/LT" in "\n".join(rework.writes(entries, fresh_kits=True))
+        assert "CH INST FX from kit 31/LT" in kept
+    rework.design_kits(spec, entries, d)
+    new = "\n".join(rework.writes(entries, fresh_kits=True))
+    assert f"HT INST FX {kind}from kit 30/LT" in new and "only --fresh-kits" not in new
+
+
+@pytest.mark.parametrize("defaults, why", [
+    ({"fx": "RING MOD"}, "no surveyed kit can donate INST FX RING MOD"),
+    ({"fx_from": {"kit": 30, "inst": "LT"}}, "no survey read of kit 30"),
+])
+def test_a_default_inst_fx_nothing_can_give_stops_only_a_build_of_new_kits(survey, defaults, why):
+    d, spec, _ = survey
+    _designable(d, spec, {"HT": {"tone": "909 Bass1"}})          # the only kit read: all THRU
+    spec["kit_defaults"] = defaults
+    entries = rework.plan(spec, d)
+    with pytest.raises(rework.ReworkError, match=why):
+        rework.design_kits(spec, entries, d)
+    assert rework.design_kits(spec, entries, d, fresh_kits=False)
+    assert "only --fresh-kits sets it" in "\n".join(rework.writes(entries))
 
 
 def test_a_cue_sheet_needs_no_kit_read_for_a_design_that_names_fx(survey, monkeypatch):
