@@ -194,10 +194,58 @@ ROLE_NAMES = {"kick": "red", "snare": "orange", "acid": "yellow", "odd1": "light
 ROUTE_BARS = {"intro": 16, "main": 16, "break (no kick)": 16, "break (mute the kick)": 16,
               "drop": 32, "peak": 16, "breather (no kick)": 8, "lead-out": 8}
 
-REWORK_RIG = [
-    "TR-8S only, no laptop. The set is bank 8: hold PTN SELECT, press pad 8, release, then pads 1-16 are the set.",
-    "Each pattern 8-NN plays its own kit (8-01 → kit 113 … 8-16 → kit 128) and its own tempo. That needs "
-    "UTILITY → GENERAL: KitSel = PTN and TempoSrc = PTN (setup below).",
+def _banks(entries: list) -> dict:
+    """{bank: its pad numbers, in order} for the slots a spec names, from panel names "B-PP"."""
+    out: dict = {}
+    for bank, pad in sorted(tuple(map(int, e["panel"].split("-"))) for e in entries):
+        out.setdefault(bank, []).append(pad)
+    return out
+
+
+def _bank_names(banks: dict) -> str:
+    names = [str(b) for b in banks]
+    if len(names) == 1:
+        return f"bank {names[0]}"
+    return f"banks {', '.join(names[:-1])} and {names[-1]}"
+
+
+def _pad_names(pads: list) -> str:
+    """"pads 1-16 are", "pad 3 is", "pads 1, 2 and 5 are"."""
+    if len(pads) == 1:
+        return f"pad {pads[0]} is"
+    if pads == list(range(pads[0], pads[-1] + 1)):
+        return f"pads {pads[0]}-{pads[-1]} are"
+    return f"pads {', '.join(map(str, pads[:-1]))} and {pads[-1]} are"
+
+
+def _kit_range(entries: list) -> str:
+    kits = sorted(e["kit_panel"] for e in entries)
+    return f"kit {kits[0]}" if len(kits) == 1 else f"kits {kits[0]}-{kits[-1]}"
+
+
+def _rework_rig(entries: list) -> list:
+    """The Rig lines of a rework sheet, for whatever bank and pads the spec uses."""
+    banks = _banks(entries)
+    if len(banks) == 1:
+        (bank, pads), = banks.items()
+        where = (f"The set is bank {bank}: hold PTN SELECT, press pad {bank}, release, then "
+                 f"{_pad_names(pads)} the set.")
+        which = f"Each pattern {bank}-NN"
+    else:
+        where = (f"The set is on {_bank_names(banks)}: to change bank, hold PTN SELECT, press the "
+                 "bank's pad, release.")
+        which = "Each pattern"
+    by_slot = sorted(entries, key=lambda e: tuple(map(int, e["panel"].split("-"))))
+    ends = [f"{e['panel']} → kit {e['kit_panel']}" for e in (by_slot[0], by_slot[-1])]
+    return [
+        f"TR-8S only, no laptop. {where}",
+        f"{which} plays its own kit ({ends[0] if len(entries) == 1 else ' … '.join(ends)}) and its "
+        "own tempo. That needs UTILITY → GENERAL: KitSel = PTN and TempoSrc = PTN (setup below).",
+        *REWORK_RIG,
+    ]
+
+
+REWORK_RIG = [                   # the Rig lines that are the same wherever the set sits
     "A new pattern starts when the playing one returns to its first step: press the next pad during the last bar.",
     "Variations change by hand: press the next one during the bar before. Hold one and press others to chain them.",
 ]
@@ -424,9 +472,9 @@ def render_rework(spec: dict, entries: list, built_on, fm1: dict | None = None) 
         order.append(row)
     out = [f"# Set: {spec['name']}", "",
            f"Built {built_on.isoformat()} by `tr8s rework` · {len(entries)} patterns · about "
-           f"{total_min:.0f} minutes · bank 8, kits {entries[0]['kit_panel']}-{entries[-1]['kit_panel']}"
+           f"{total_min:.0f} minutes · {_bank_names(_banks(entries))}, {_kit_range(entries)}"
            + (f" · FM-1 projects {', '.join(sorted(projects))}" if fm1 else ""), "",
-           "## Rig", ""] + [f"- {x}" for x in REWORK_RIG]
+           "## Rig", ""] + [f"- {x}" for x in _rework_rig(entries)]
     if fm1:
         out += [f"- {x}" for x in FM1_RIG]
     setup = list(SETUP)
