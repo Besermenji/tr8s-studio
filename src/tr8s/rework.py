@@ -298,6 +298,19 @@ def merge_design(defaults: dict, own: dict) -> dict:
     return {**defaults, **own}
 
 
+def fx_opt_outs(design, defaults) -> list:
+    """The instruments whose own `"fx": "THRU"` only switches a default INST FX off. It reaches
+    new kits, like the default it replaces, and sets nothing on the kit the machine holds."""
+    if all((defaults or {}).get(key) is None for key in ("fx", "fx_from")):
+        return []
+    return [i for i, v in (design or {}).items() if v.get("fx") == "THRU"]
+
+
+def sets_own_fx(design: dict, inst: str, fx_off=()) -> bool:
+    """Whether an instrument's own design sets an INST FX on the kit the machine holds."""
+    return inst not in fx_off and any(design[inst].get(key) is not None for key in ("fx", "fx_from"))
+
+
 STEP_SETTINGS = ("velocity", "sub", "prob", "sub_prob")
 STEP_KEYS = {"vars", "inst", "step", "steps", "add", *STEP_SETTINGS}
 
@@ -581,6 +594,7 @@ def plan(spec: dict, survey_dir) -> list:
             "energy": s.get("energy"), "notes": s.get("notes", ""),
             "kit": dst, "kit_panel": dst + 1, "source_kit": src_kit, "source_kit_panel": src_kit + 1,
             "kit_design": s.get("kit"), "ctrl": bool(s.get("ctrl", spec.get("ctrl"))),
+            "fx_off": fx_opt_outs(s.get("kit"), spec.get("kit_defaults")),
             "coarse_to_fine": s.get("coarse_to_fine", []),
             "clear_ctrl": s.get("clear_ctrl", []), "acid": s.get("acid"),
             "soften": s.get("soften", spec.get("soften")),
@@ -674,7 +688,8 @@ def writes(entries: list, kits_only: bool = False, steps_only: bool = False,
         fx = "".join(f", {i} INST FX {x['fx'] + ' ' if x['fx'] else ''}from kit "
                      f"{x['from']['kit']}/{x['from']['inst']}"
                      for i, x in donors.items() if x["from"] and (x["own"] or fresh_kits))
-        if not fresh_kits and not all(x["own"] for x in donors.values()):
+        if not fresh_kits and any(not x["own"] for i, x in donors.items()
+                                  if i not in e.get("fx_off", ())):
             fx += ", the default INST FX is not set (only --fresh-kits sets it)"
         w.append(f"kit {e['kit_panel']}: {what}; named {e['name']!r}, colours by role{ctrl}{fx}")
     if kits_only:
@@ -843,7 +858,7 @@ def build(dev, entries: list, survey_dir, pause: float = 1.5, sleep=time.sleep, 
         sleep(pause)
         if current is not None and patches:
             kit, what = patch_kit(Kit.from_bytes(current), kit, e.get("kit_design"),
-                                  ctrl=bool(e.get("ctrl")))
+                                  ctrl=bool(e.get("ctrl")), fx_off=e.get("fx_off", ()))
             if what:
                 log(f"kit {e['kit_panel']}: {', '.join(what)}")
         if current is not None and same_kit(current, kit.to_bytes()):
@@ -985,7 +1000,7 @@ def tone_index(tones: dict) -> dict:
 KIT_SPEC_FIELDS = ("tune", "decay", "pan", "reverb", "delay")
 
 
-def patch_kit(current: Kit, designed: Kit, design: dict, ctrl: bool = False) -> tuple:
+def patch_kit(current: Kit, designed: Kit, design: dict, ctrl: bool = False, fx_off=()) -> tuple:
     """
     The machine's kit with the spec applied, and nothing else: the name and fader colours from the
     design; an instrument whose tone changes takes the designed record (its fader level kept); one
@@ -993,7 +1008,7 @@ def patch_kit(current: Kit, designed: Kit, design: dict, ctrl: bool = False) -> 
     and the per-instrument CTRL assignments come from the design too. Everything else stays as the
     machine holds it: LFO, INST FX, sample parameters, whatever was set on the panel. An
     instrument whose own design names `fx` or `fx_from` takes the designed INST FX block as well;
-    one named only in `kit_defaults` does not.
+    one named only in `kit_defaults` does not, nor does one in `fx_off` (see `fx_opt_outs`).
     Returns (kit, what changed).
     """
     k = current.copy()
@@ -1006,8 +1021,7 @@ def patch_kit(current: Kit, designed: Kit, design: dict, ctrl: bool = False) -> 
         k.set_color(inst, designed.color(inst))
         if inst not in (design or {}):
             continue
-        named = any(design[inst].get(key) is not None for key in ("fx", "fx_from"))
-        if named and k.inst_fx(inst) != designed.inst_fx(inst):
+        if sets_own_fx(design, inst, fx_off) and k.inst_fx(inst) != designed.inst_fx(inst):
             k.set_inst_fx(inst, designed.inst_fx(inst))
             changed.append(f"{inst} INST FX")
         if k.get(inst, "tone") != designed.get(inst, "tone"):
@@ -1095,16 +1109,19 @@ def sample_donors(survey_dir, tones: dict, avoid=()) -> dict:
     return out
 
 
-def design_kits(spec: dict, entries: list, survey_dir, fresh_kits: bool = True) -> dict:
+def design_kits(spec: dict, entries: list, survey_dir, fresh_kits: bool = False) -> dict:
     """
     Every slot's new kit, built offline: index -> (Kit, notes). {} when no slot designs one.
     Each design's `fx` is resolved to a donor here, or refused, and every INST FX donor is kept
-    on its entry as `fx_donors` for the preview. Without `fresh_kits` an INST FX that comes from
-    `kit_defaults` alone is not looked up: `patch_kit` never writes it, so a default nothing can
+    on its entry as `fx_donors` for the preview, replacing what an earlier call left there.
+    Without `fresh_kits` an INST FX that comes from `kit_defaults` alone is not looked up, nor
+    is a THRU that only switches a default off: `patch_kit` writes neither, so one nothing can
     give does not stop that build. `plan` needs no donor: the cue sheet, the FM-1 and `roots`
     work without any kit read.
     """
     from .kit import Kit
+    for e in entries:
+        e.pop("fx_donors", None)
     if not any(e.get("kit_design") for e in entries):
         return {}                                       # plain copies need no tone list or base kit
     d = Path(survey_dir)
@@ -1133,7 +1150,7 @@ def design_kits(spec: dict, entries: list, survey_dir, fresh_kits: bool = True) 
             name, src = v.get("fx"), v.get("fx_from")
             if name is None and src is None:
                 continue
-            own = any(e["kit_design"][inst].get(key) is not None for key in ("fx", "fx_from"))
+            own = sets_own_fx(e["kit_design"], inst, e.get("fx_off", ()))
             if not (own or fresh_kits):
                 e.setdefault("fx_donors", {})[inst] = {"fx": name, "own": False, "from": None}
                 continue
