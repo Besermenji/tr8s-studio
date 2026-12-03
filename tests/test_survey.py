@@ -1,7 +1,10 @@
 """The survey's analysis is pure: it reads blobs, never the machine."""
 
-from fake import load_fixture_pattern
+import json
+
+from fake import load_fixture_kit, load_fixture_pattern
 from tr8s import survey
+from tr8s.kit import TRACKS, Kit
 from tr8s.pattern import Pattern
 
 
@@ -59,3 +62,44 @@ def test_reading_tones_makes_a_new_survey_directory(tmp_path):
     path = tmp_path / "survey" / "2026-11-28" / "tones.json"
     r = survey.read_tones(Dev(), 0, 1, path, sleep=lambda s: None)
     assert r["read"] == 2 and path.is_file()
+
+
+def _fx_kit(path, name, blocks):
+    """A made-up kit on disk: the fixture kit, every INST FX block THRU but the given ones."""
+    k = Kit.from_bytes(load_fixture_kit())
+    k.name = name
+    for inst in TRACKS:
+        k.set_inst_fx(inst, bytes(32))
+    for inst, block in blocks.items():
+        k.set_inst_fx(inst, block)
+    path.write_bytes(k.to_bytes())
+
+
+def test_inst_fx_survey_says_which_kit_and_instrument_holds_each_type(tmp_path):
+    set_up = bytes([12, 0, 0, 0, 0, 7]) + bytes(26)                    # CRUSHER with a parameter
+    _fx_kit(tmp_path / "kit_002.bin", "FXA", {"LT": set_up})            # panel 3: third party
+    _fx_kit(tmp_path / "kit_040.bin", "FXB", {"CH": bytes([12]) + bytes(31)})
+    (tmp_path / "kit_041.bin").write_bytes(b"short")
+    rows = survey.inst_fx_dir(tmp_path)
+    by = {(r["kit"], r["inst"]): r for r in rows if "error" not in r}
+    assert by[3, "LT"]["type"] == "CRUSHER" and by[3, "LT"]["third_party"] and not by[3, "LT"]["blank"]
+    assert by[41, "CH"]["blank"] and not by[41, "CH"]["third_party"]
+    assert by[41, "BD"]["type"] == "THRU" and not by[41, "BD"]["blank"]
+    assert [r["kit"] for r in rows if "error" in r] == [42]
+    md = survey.inst_fx_report(rows)
+    assert "## CRUSHER" in md and "## THRU" in md and "## DRIVE" not in md
+    assert "| 3 (third party) | FXA | LT |" in md and "| 41 | FXB | CH (blank) |" in md
+    assert "2 kits read, 1 refused" in md
+
+
+def test_survey_of_kits_writes_the_inst_fx_report_offline(tmp_path, monkeypatch):
+    from tr8s import cli
+
+    def no_device(*a, **k):
+        raise AssertionError("the machine was opened")
+    monkeypatch.setattr("tr8s.device.Device", no_device)
+    monkeypatch.setattr(cli, "studio_running", lambda pidfile=None: None)
+    _fx_kit(tmp_path / "kit_040.bin", "FXB", {})
+    assert cli.main(["survey", "--dir", str(tmp_path), "--kinds", "kit"]) == 0
+    assert "## THRU" in (tmp_path / "inst_fx.md").read_text()
+    assert len(json.loads((tmp_path / "inst_fx.json").read_text())) == len(TRACKS)

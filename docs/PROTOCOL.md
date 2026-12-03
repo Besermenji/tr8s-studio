@@ -467,6 +467,10 @@ fits the Reference Manual's list order (p.34): `0` THRU, `1` HPF, `2` LPF, `3` L
 The parameter bytes (`+5..+22`) are not mapped, and `+23..+31` are always zero.
 [V] Copying a whole block from factory kit 77 "EXPCID" (its LT, type `10`) onto another
 kit's instrument carries the drive over. `rework` does this with a kit design's `fx_from`.
+A design may instead name the type, `"fx": "CRUSHER"`: planning the set picks a donor from the
+surveyed kits (`tr8s survey --kinds kit` lists them by type in `inst_fx.md`). A block with a
+type but all of `+5..+22` zero is never a donor, unless it is THRU. Kits 1-16, bought ones, are
+donors only with `"fx_third_party": true`.
 
 ## Kit record: the unidentified bytes, swept
 

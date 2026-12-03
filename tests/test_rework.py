@@ -1005,3 +1005,93 @@ def test_rework_preview_of_a_copied_slot_keeps_its_tempo_and_kit(survey, monkeyp
     (e,) = rework.plan(spec, d)
     assert f"copy of 5-01 {e['source_name']!r} ({e['source_tempo']:g}, kit {e['source_kit_panel']})  route " \
         in capsys.readouterr().out
+
+
+# ------------------------------------------------------------------ INST FX by type name
+
+def _fx_block(code: int, level: int = 1) -> bytes:
+    return bytes([code, 0, 0, 0, 0, level]) + bytes(26)
+
+
+def _fx_donor(d, panel: int, blocks: dict):
+    """A made-up surveyed kit: every INST FX block THRU but the given ones."""
+    k = Kit.from_bytes(load_fixture_kit())
+    k.name = f"FX{panel}"
+    for inst in TRACKS:
+        k.set_inst_fx(inst, blocks.get(inst, bytes(32)))
+    (d / f"kit_{panel - 1:03d}.bin").write_bytes(k.to_bytes())
+
+
+def test_fx_resolves_to_the_same_instrument_then_the_lowest_kit(tmp_path):
+    _fx_donor(tmp_path, 20, {"CH": bytes([12]) + bytes(31)})           # blank: never a donor
+    _fx_donor(tmp_path, 30, {"LT": _fx_block(12)})
+    _fx_donor(tmp_path, 40, {"HT": _fx_block(12), "CH": _fx_block(12)})
+    _fx_donor(tmp_path, 4, {"SD": _fx_block(15), "HT": _fx_block(12)})  # third party
+    rows = rework.inst_fx_dir(tmp_path)
+    assert rework.resolve_fx(rows, "CRUSHER", "HT") == {"kit": 40, "inst": "HT"}
+    assert rework.resolve_fx(rows, "CRUSHER", "BD") == {"kit": 30, "inst": "LT"}
+    assert rework.resolve_fx(rows, "CRUSHER", "HT", avoid={40}) == {"kit": 30, "inst": "LT"}
+    assert rework.resolve_fx(rows, "CRUSHER", "HT", third_party=True) == {"kit": 4, "inst": "HT"}
+    with pytest.raises(rework.ReworkError, match=r"only third-party kits \(4\).*fx_third_party"):
+        rework.resolve_fx(rows, "RING MOD", "SD")
+    assert rework.resolve_fx(rows, "RING MOD", "SD", third_party=True) == {"kit": 4, "inst": "SD"}
+    with pytest.raises(rework.ReworkError, match="no surveyed kit can donate INST FX SPREAD"):
+        rework.resolve_fx(rows, "SPREAD", "SD", third_party=True)
+    with pytest.raises(rework.ReworkError, match="no INST FX type 'FUZZ'"):
+        rework.resolve_fx(rows, "FUZZ", "SD")
+    with pytest.raises(rework.ReworkError, match="--kinds kit"):
+        rework.resolve_fx([], "CRUSHER", "SD")
+
+
+@pytest.mark.parametrize("kit, defaults, why", [
+    ({"HT": {"tone": "x", "fx": "FUZZ"}}, {}, "no INST FX type 'FUZZ'"),
+    ({"HT": {"tone": "x", "fx": "DRIVE", "fx_from": {"kit": 30, "inst": "LT"}}}, {}, "not both"),
+    ({"HT": {"tone": "x", "fx": "DRIVE", "fx_third_party": "yes"}}, {}, "true or false"),
+    ({"HT": {"tone": "x"}}, {"fx": "FUZZ"}, "no INST FX type 'FUZZ'"),
+])
+def test_a_spec_with_unusable_fx_keys_is_refused(tmp_path, kit, defaults, why):
+    f = tmp_path / "spec.json"
+    f.write_text(json.dumps({"slots": [{"slot": "8-16", "source": "5-01", "bpm": 130, "label": "T",
+                                        "kit": kit}], "kit_defaults": defaults}))
+    with pytest.raises(rework.ReworkError, match=why):
+        rework.load_spec(f)
+
+
+def test_a_planned_set_takes_its_inst_fx_from_the_survey(survey):
+    d, spec, _ = survey
+    spec["slots"][0]["kit"] = {"HT": {"tone": "909 Bass1", "fx": "CRUSHER"},
+                               "CH": {"tone": "909 Bass1"}}
+    spec["base_kit"] = 100
+    base = Kit.from_bytes(load_fixture_kit())
+    base.name = "DEFAULT"
+    (d / "kit_099.bin").write_bytes(base.to_bytes())
+    (d / "tones.json").write_text(json.dumps({"0": {"name": "909 Bass1", "type": "ACB"}}))
+    _fx_donor(d, 128, {"HT": _fx_block(12, 9)})                          # the set's own kit
+    with pytest.raises(rework.ReworkError, match="8-16: kit HT: .*CRUSHER"):
+        rework.plan(spec, d)
+    _fx_donor(d, 30, {"LT": _fx_block(12, 5)})
+    entries = rework.plan(spec, d)
+    (e,) = entries
+    assert e["fx_donors"] == {"HT": {"kit": 30, "inst": "LT"}}
+    assert any("HT INST FX CRUSHER from kit 30/LT" in w for w in rework.writes(entries))
+    designed, notes = rework.design_kits(spec, entries, d)[e["index"]]
+    assert designed.inst_fx("HT") == _fx_block(12, 5)
+    assert "HT INST FX CRUSHER from kit 30 FX30/LT" in notes
+    current = designed.copy()
+    current.set_inst_fx("HT", bytes(32))
+    current.set_inst_fx("CH", _fx_block(1))                              # set on the panel
+    k, what = rework.patch_kit(current, designed, e["kit_design"])
+    assert k.inst_fx("HT") == _fx_block(12, 5) and "HT INST FX" in what
+    assert k.inst_fx("CH") == _fx_block(1)
+
+
+def test_a_default_fx_applies_unless_the_instrument_names_its_own(survey):
+    d, spec, _ = survey
+    spec["kit_defaults"] = {"fx": "CRUSHER"}
+    spec["slots"][0]["kit"] = {"HT": {"tone": "x"},
+                               "CH": {"tone": "x", "fx_from": {"kit": 30, "inst": "LT"}}}
+    _fx_donor(d, 30, {"LT": _fx_block(12)})
+    (e,) = rework.plan(spec, d)
+    assert e["fx_donors"] == {"HT": {"kit": 30, "inst": "LT"}}
+    assert e["kit_design"]["HT"]["fx"] == "CRUSHER" and "fx" not in e["kit_design"]["CH"]
+    assert spec["slots"][0]["kit"]["HT"] == {"tone": "x"}                # the spec is left alone

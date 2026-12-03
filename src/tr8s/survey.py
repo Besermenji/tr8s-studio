@@ -19,11 +19,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .kit import INST_FX_TYPES, Kit
 from .pattern import NBLOCKS, STEPS, TRACKS, VARIATIONS, Pattern
 
 BLOCK_NAMES = list(VARIATIONS) + ["F1", "F2"]      # [I] the last two blocks are the fill-ins
 ODD = (3, 5, 6, 7)
 PITCHED = ("LT", "MT", "HT", "RS", "CC")           # where onboard lines usually sit
+THIRD_PARTY_KITS = frozenset(range(1, 17))         # panel numbers: bought kits, donors only when asked
+INST_FX_PARAMS = slice(5, 23)                      # the parameter bytes of an INST FX block
 
 
 def _steps(p: Pattern, blk: int, inst: str) -> list:
@@ -188,6 +191,59 @@ def report(rows: list, title: str = "TR-8S survey") -> str:
         out += ["", "## Empty slots", "", ", ".join(f"{r['panel']} (kit {r['kit']})" for r in empty)]
     if bad:
         out += ["", "## Refused", ""] + [f"- slot {r['slot']}: {r['error']}" for r in bad]
+    return "\n".join(out) + "\n"
+
+
+# ------------------------------------------------------------------ INST FX
+
+def inst_fx_name(code: int) -> str:
+    return INST_FX_TYPES[code] if code < len(INST_FX_TYPES) else f"type {code}"
+
+
+def inst_fx_dir(d) -> list:
+    """
+    Which INST FX each instrument of each kit in a survey directory holds: one row per kit and
+    instrument. A `blank` row names an effect but has no parameter set (the blank DEFAULT kit's
+    CRUSHER, which sounds clean), so it is no use as a donor. THRU is never blank. Insane files
+    are listed with an `error`, not skipped silently.
+    """
+    from .device import check_blob
+    rows = []
+    for f in sorted(Path(d).glob("kit_*.bin")):
+        blob = f.read_bytes()
+        panel = int(f.stem.split("_")[1]) + 1
+        why = check_blob("kit", blob)
+        if why:
+            rows.append({"kit": panel, "error": why})
+            continue
+        k = Kit.from_bytes(blob)
+        for inst in TRACKS:
+            block = k.inst_fx(inst)
+            rows.append({"kit": panel, "name": k.name.strip(), "inst": inst, "code": block[0],
+                         "type": inst_fx_name(block[0]),
+                         "blank": block[0] != 0 and not any(block[INST_FX_PARAMS]),
+                         "third_party": panel in THIRD_PARTY_KITS})
+    return rows
+
+
+def inst_fx_report(rows: list) -> str:
+    good = [r for r in rows if "error" not in r]
+    bad = [r for r in rows if "error" in r]
+    out = ["# INST FX by type", "",
+           f"{len({r['kit'] for r in good})} kits read" + (f", {len(bad)} refused" if bad else ""), "",
+           "Kit number / instrument. `blank`: no parameter set, never used as a donor. "
+           "`third party`: used only when a design asks for it."]
+    for code in sorted({r["code"] for r in good}):
+        out += ["", f"## {inst_fx_name(code)}", "", "| Kit | Name | Instruments |", "|---|---|---|"]
+        kits = {}
+        for r in good:
+            if r["code"] == code:
+                kits.setdefault((r["kit"], r["name"], r["third_party"]), []).append(
+                    r["inst"] + (" (blank)" if r["blank"] else ""))
+        out += [f"| {n}{' (third party)' if third else ''} | {name} | {', '.join(insts)} |"
+                for (n, name, third), insts in sorted(kits.items())]
+    if bad:
+        out += ["", "## Refused", ""] + [f"- kit {r['kit']}: {r['error']}" for r in bad]
     return "\n".join(out) + "\n"
 
 
