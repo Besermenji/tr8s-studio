@@ -292,6 +292,16 @@ def main(argv=None):
                 (d / "survey.json").write_text(json.dumps(rows, indent=1))
                 (d / "survey.md").write_text(survey.report(rows))
                 print(f"wrote {d / 'survey.md'} and survey.json ({len(rows)} patterns)", file=sys.stderr)
+            if "kit" in kinds:
+                rows = survey.inst_fx_dir(d)
+                if not rows:
+                    print(f"error: no kit reads in {d}: read them with `tr8s survey --read --kinds kit`, "
+                          "or name their directory with --dir", file=sys.stderr)
+                    return 1
+                (d / "inst_fx.json").write_text(json.dumps(rows, indent=1))
+                (d / "inst_fx.md").write_text(survey.inst_fx_report(rows))
+                kits = len({r["kit"] for r in rows if "error" not in r})
+                print(f"wrote {d / 'inst_fx.md'} and inst_fx.json ({kits} kits)", file=sys.stderr)
         elif args.cmd == "rework":
             from pathlib import Path
             from . import rework
