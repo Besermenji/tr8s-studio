@@ -16,7 +16,5 @@ tones.json
 # local runtime state
 *.pid
 *.log
-.claude/*
-!.claude/skills/
-!.claude/agents/
+.claude/
 fm1-spike.jsonl

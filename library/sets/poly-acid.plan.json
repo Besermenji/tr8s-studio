@@ -18,6 +18,155 @@
    "kit_panel": 113,
    "source_kit": 64,
    "source_kit_panel": 65,
+   "kit_design": {
+    "BD": {
+     "tone": "909 Bass1",
+     "decay": 110
+    },
+    "SD": {
+     "tone": "Cross Stick",
+     "decay": 100,
+     "delay": 60
+    },
+    "LT": {
+     "tone": "808 Low Tom",
+     "decay": 120
+    },
+    "MT": {
+     "tone": "Deep SH Bass",
+     "decay": 110,
+     "reverb": 40,
+     "fx_from": {
+      "kit": 77,
+      "inst": "LT"
+     }
+    },
+    "HT": {
+     "tone": "Kalimba Mid",
+     "decay": 140,
+     "delay": 110,
+     "reverb": 60
+    },
+    "RS": {
+     "tone": "808 Rim Shot",
+     "decay": 90,
+     "delay": 90
+    },
+    "HC": {
+     "tone": "808 Hand Clap",
+     "decay": 120,
+     "reverb": 50
+    },
+    "CH": {
+     "tone": "909 Closed HH",
+     "decay": 70
+    },
+    "OH": {
+     "tone": "909 Open HH",
+     "decay": 110
+    },
+    "CC": {
+     "tone": "909 Crash Cymbal",
+     "decay": 140
+    },
+    "RC": {
+     "tone": "909 Ride Cymbal",
+     "decay": 130
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [
+    "SD",
+    "LT",
+    "MT",
+    "HT",
+    "RS"
+   ],
+   "acid": "MT",
+   "soften": 0.25,
+   "keep_lines": [
+    "MT"
+   ],
+   "steps": [
+    {
+     "vars": "ACEG",
+     "inst": "RS",
+     "steps": [
+      12,
+      15
+     ],
+     "prob": 60
+    },
+    {
+     "vars": "ACEG",
+     "inst": "RS",
+     "step": 1,
+     "prob": 50
+    },
+    {
+     "vars": "ACEG",
+     "inst": "RS",
+     "steps": [
+      1,
+      15
+     ],
+     "velocity": 60
+    },
+    {
+     "vars": "BH",
+     "inst": "RS",
+     "steps": [
+      9,
+      13
+     ],
+     "velocity": 60
+    },
+    {
+     "vars": "DF",
+     "inst": "RS",
+     "steps": [
+      9,
+      12,
+      15
+     ],
+     "velocity": 60
+    },
+    {
+     "vars": "ACEG",
+     "inst": "MT",
+     "step": 15,
+     "velocity": 80
+    },
+    {
+     "vars": "ACEG",
+     "inst": "SD",
+     "step": 15,
+     "velocity": 80
+    },
+    {
+     "vars": "BDFH",
+     "inst": "SD",
+     "step": 7,
+     "velocity": 80
+    },
+    {
+     "vars": "ACEG",
+     "inst": "LT",
+     "step": 15,
+     "velocity": 80
+    },
+    {
+     "vars": "ACEG",
+     "inst": "HT",
+     "step": 15,
+     "velocity": 80
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": 51,
+   "step_extras": [],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -102,156 +251,9 @@
     "RS/3"
    ],
    "pitched_motion": [],
-   "kit_design": {
-    "BD": {
-     "tone": "909 Bass1",
-     "decay": 110
-    },
-    "SD": {
-     "tone": "Cross Stick",
-     "decay": 100,
-     "delay": 60
-    },
-    "LT": {
-     "tone": "808 Low Tom",
-     "decay": 120
-    },
-    "MT": {
-     "tone": "Deep SH Bass",
-     "decay": 110,
-     "reverb": 40,
-     "fx_from": {
-      "kit": 77,
-      "inst": "LT"
-     }
-    },
-    "HT": {
-     "tone": "Kalimba Mid",
-     "decay": 140,
-     "delay": 110,
-     "reverb": 60
-    },
-    "RS": {
-     "tone": "808 Rim Shot",
-     "decay": 90,
-     "delay": 90
-    },
-    "HC": {
-     "tone": "808 Hand Clap",
-     "decay": 120,
-     "reverb": 50
-    },
-    "CH": {
-     "tone": "909 Closed HH",
-     "decay": 70
-    },
-    "OH": {
-     "tone": "909 Open HH",
-     "decay": 110
-    },
-    "CC": {
-     "tone": "909 Crash Cymbal",
-     "decay": 140
-    },
-    "RC": {
-     "tone": "909 Ride Cymbal",
-     "decay": 130
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [
-    "SD",
-    "LT",
-    "MT",
-    "HT",
-    "RS"
-   ],
-   "acid": "MT",
    "tune_lines": [],
    "tune_offsets": [],
-   "shuffle": 0,
-   "soften": 0.25,
-   "keep_lines": [
-    "MT"
-   ],
-   "steps": [
-    {
-     "vars": "ACEG",
-     "inst": "RS",
-     "steps": [
-      12,
-      15
-     ],
-     "prob": 60
-    },
-    {
-     "vars": "ACEG",
-     "inst": "RS",
-     "step": 1,
-     "prob": 50
-    },
-    {
-     "vars": "ACEG",
-     "inst": "RS",
-     "steps": [
-      1,
-      15
-     ],
-     "velocity": 60
-    },
-    {
-     "vars": "BH",
-     "inst": "RS",
-     "steps": [
-      9,
-      13
-     ],
-     "velocity": 60
-    },
-    {
-     "vars": "DF",
-     "inst": "RS",
-     "steps": [
-      9,
-      12,
-      15
-     ],
-     "velocity": 60
-    },
-    {
-     "vars": "ACEG",
-     "inst": "MT",
-     "step": 15,
-     "velocity": 80
-    },
-    {
-     "vars": "ACEG",
-     "inst": "SD",
-     "step": 15,
-     "velocity": 80
-    },
-    {
-     "vars": "BDFH",
-     "inst": "SD",
-     "step": 7,
-     "velocity": 80
-    },
-    {
-     "vars": "ACEG",
-     "inst": "LT",
-     "step": 15,
-     "velocity": 80
-    },
-    {
-     "vars": "ACEG",
-     "inst": "HT",
-     "step": 15,
-     "velocity": 80
-    }
-   ],
-   "master_prob": 51,
-   "step_extras": []
+   "shuffle": 0
   },
   {
    "index": 2,
@@ -271,6 +273,128 @@
    "kit_panel": 114,
    "source_kit": 107,
    "source_kit_panel": 108,
+   "kit_design": {
+    "BD": {
+     "tone": "909 Low Bass",
+     "decay": 120
+    },
+    "SD": {
+     "tone": "909 Snare2",
+     "decay": 100
+    },
+    "LT": {
+     "tone": "Analog Tom",
+     "decay": 120,
+     "reverb": 40
+    },
+    "MT": {
+     "tone": "Modular Tom",
+     "decay": 110
+    },
+    "HT": {
+     "tone": "909 High Tom",
+     "decay": 100,
+     "delay": 80
+    },
+    "RS": {
+     "tone": "909 Rim Shot",
+     "decay": 100,
+     "delay": 100
+    },
+    "HC": {
+     "tone": "909 Hand Clap",
+     "decay": 120,
+     "reverb": 40
+    },
+    "CH": {
+     "tone": "909 Closed HH",
+     "decay": 70
+    },
+    "OH": {
+     "tone": "909 Open HH",
+     "decay": 100
+    },
+    "CC": {
+     "tone": "909 Crash Cymbal",
+     "decay": 140
+    },
+    "RC": {
+     "tone": "909 Ride Cymbal",
+     "decay": 130
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [],
+   "acid": null,
+   "soften": 0.25,
+   "keep_lines": [],
+   "steps": [
+    {
+     "vars": "ABD",
+     "inst": "RS",
+     "steps": [
+      4,
+      7
+     ],
+     "prob": 70
+    },
+    {
+     "vars": "ABCD",
+     "inst": "OH",
+     "steps": [
+      7,
+      15
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "ABD",
+     "inst": "RS",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "GH",
+     "inst": "RS",
+     "steps": [
+      3,
+      7
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "FGH",
+     "inst": "SD",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "EF",
+     "inst": "LT",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "B",
+     "inst": "MT",
+     "step": 15,
+     "velocity": 100
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": 20,
+   "step_extras": [
+    {
+     "inst": "BD",
+     "kind": "prob",
+     "where": [
+      "F"
+     ],
+     "steps": 1
+    }
+   ],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -353,133 +477,13 @@
    ],
    "poly_tracks": [],
    "pitched_motion": [],
-   "kit_design": {
-    "BD": {
-     "tone": "909 Low Bass",
-     "decay": 120
-    },
-    "SD": {
-     "tone": "909 Snare2",
-     "decay": 100
-    },
-    "LT": {
-     "tone": "Analog Tom",
-     "decay": 120,
-     "reverb": 40
-    },
-    "MT": {
-     "tone": "Modular Tom",
-     "decay": 110
-    },
-    "HT": {
-     "tone": "909 High Tom",
-     "decay": 100,
-     "delay": 80
-    },
-    "RS": {
-     "tone": "909 Rim Shot",
-     "decay": 100,
-     "delay": 100
-    },
-    "HC": {
-     "tone": "909 Hand Clap",
-     "decay": 120,
-     "reverb": 40
-    },
-    "CH": {
-     "tone": "909 Closed HH",
-     "decay": 70
-    },
-    "OH": {
-     "tone": "909 Open HH",
-     "decay": 100
-    },
-    "CC": {
-     "tone": "909 Crash Cymbal",
-     "decay": 140
-    },
-    "RC": {
-     "tone": "909 Ride Cymbal",
-     "decay": 130
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [],
-   "acid": null,
    "tune_lines": [
     "LT",
     "MT",
     "HT"
    ],
    "tune_offsets": [],
-   "shuffle": 29,
-   "soften": 0.25,
-   "keep_lines": [],
-   "steps": [
-    {
-     "vars": "ABD",
-     "inst": "RS",
-     "steps": [
-      4,
-      7
-     ],
-     "prob": 70
-    },
-    {
-     "vars": "ABCD",
-     "inst": "OH",
-     "steps": [
-      7,
-      15
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "ABD",
-     "inst": "RS",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "GH",
-     "inst": "RS",
-     "steps": [
-      3,
-      7
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "FGH",
-     "inst": "SD",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "EF",
-     "inst": "LT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "B",
-     "inst": "MT",
-     "step": 15,
-     "velocity": 100
-    }
-   ],
-   "master_prob": 20,
-   "step_extras": [
-    {
-     "inst": "BD",
-     "kind": "prob",
-     "where": [
-      "F"
-     ],
-     "steps": 1
-    }
-   ]
+   "shuffle": 29
   },
   {
    "index": 3,
@@ -499,6 +503,120 @@
    "kit_panel": 115,
    "source_kit": 96,
    "source_kit_panel": 97,
+   "kit_design": {
+    "BD": {
+     "tone": "909 Bass2",
+     "decay": 120
+    },
+    "SD": {
+     "tone": "909 Snare1",
+     "decay": 110
+    },
+    "LT": {
+     "tone": "Analog Tom",
+     "decay": 110
+    },
+    "MT": {
+     "tone": "Can Tom",
+     "decay": 110
+    },
+    "HT": {
+     "tone": "909 High Tom",
+     "decay": 110
+    },
+    "RS": {
+     "tone": "808 Rim Shot",
+     "decay": 90,
+     "delay": 70
+    },
+    "HC": {
+     "tone": "909 Hand Clap",
+     "decay": 120,
+     "reverb": 30
+    },
+    "CH": {
+     "tone": "909 Closed HH",
+     "decay": 70
+    },
+    "OH": {
+     "tone": "909 Open HH",
+     "decay": 110
+    },
+    "CC": {
+     "tone": "909 Crash Cymbal",
+     "decay": 90
+    },
+    "RC": {
+     "tone": "909 Ride Cymbal",
+     "decay": 130
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [],
+   "acid": null,
+   "soften": 0.25,
+   "keep_lines": [],
+   "steps": [
+    {
+     "vars": "BC",
+     "inst": "RS",
+     "steps": [
+      4,
+      7
+     ],
+     "prob": 60
+    },
+    {
+     "vars": "B",
+     "inst": "CH",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "F",
+     "inst": "CH",
+     "steps": [
+      3,
+      15
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "BC",
+     "inst": "RS",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "C",
+     "inst": "SD",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "BCGH",
+     "inst": "LT",
+     "step": 3,
+     "velocity": 100
+    },
+    {
+     "vars": "DEF",
+     "inst": "MT",
+     "step": 15,
+     "velocity": 100
+    },
+    {
+     "vars": "G",
+     "inst": "CC",
+     "step": 11,
+     "velocity": 100
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": null,
+   "step_extras": [],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -581,123 +699,11 @@
    ],
    "poly_tracks": [],
    "pitched_motion": [],
-   "kit_design": {
-    "BD": {
-     "tone": "909 Bass2",
-     "decay": 120
-    },
-    "SD": {
-     "tone": "909 Snare1",
-     "decay": 110
-    },
-    "LT": {
-     "tone": "Analog Tom",
-     "decay": 110
-    },
-    "MT": {
-     "tone": "Can Tom",
-     "decay": 110
-    },
-    "HT": {
-     "tone": "909 High Tom",
-     "decay": 110
-    },
-    "RS": {
-     "tone": "808 Rim Shot",
-     "decay": 90,
-     "delay": 70
-    },
-    "HC": {
-     "tone": "909 Hand Clap",
-     "decay": 120,
-     "reverb": 30
-    },
-    "CH": {
-     "tone": "909 Closed HH",
-     "decay": 70
-    },
-    "OH": {
-     "tone": "909 Open HH",
-     "decay": 110
-    },
-    "CC": {
-     "tone": "909 Crash Cymbal",
-     "decay": 90
-    },
-    "RC": {
-     "tone": "909 Ride Cymbal",
-     "decay": 130
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [],
-   "acid": null,
    "tune_lines": [
     "MT"
    ],
    "tune_offsets": [],
-   "shuffle": 3,
-   "soften": 0.25,
-   "keep_lines": [],
-   "steps": [
-    {
-     "vars": "BC",
-     "inst": "RS",
-     "steps": [
-      4,
-      7
-     ],
-     "prob": 60
-    },
-    {
-     "vars": "B",
-     "inst": "CH",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "F",
-     "inst": "CH",
-     "steps": [
-      3,
-      15
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "BC",
-     "inst": "RS",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "C",
-     "inst": "SD",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "BCGH",
-     "inst": "LT",
-     "step": 3,
-     "velocity": 100
-    },
-    {
-     "vars": "DEF",
-     "inst": "MT",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "G",
-     "inst": "CC",
-     "step": 11,
-     "velocity": 100
-    }
-   ],
-   "master_prob": null,
-   "step_extras": []
+   "shuffle": 3
   },
   {
    "index": 4,
@@ -717,6 +723,148 @@
    "kit_panel": 116,
    "source_kit": 99,
    "source_kit_panel": 100,
+   "kit_design": {
+    "BD": {
+     "tone": "909 Attack Bass",
+     "decay": 115
+    },
+    "SD": {
+     "tone": "909 Snare1",
+     "decay": 110
+    },
+    "LT": {
+     "tone": "909 Low Tom",
+     "decay": 110
+    },
+    "MT": {
+     "tone": "Percussive Bass",
+     "decay": 100
+    },
+    "HT": {
+     "tone": "Deep SH Bass",
+     "decay": 110,
+     "reverb": 30,
+     "fx_from": {
+      "kit": 77,
+      "inst": "LT"
+     }
+    },
+    "RS": {
+     "tone": "707 Rim Shot/CB",
+     "decay": 100,
+     "delay": 60
+    },
+    "HC": {
+     "tone": "909 Hand Clap",
+     "decay": 120
+    },
+    "CH": {
+     "tone": "909 Closed HH",
+     "decay": 65
+    },
+    "OH": {
+     "tone": "909 Open HH",
+     "decay": 100
+    },
+    "CC": {
+     "tone": "626 Ride Cup",
+     "decay": 90
+    },
+    "RC": {
+     "tone": "909 Ride Cymbal",
+     "decay": 130
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [
+    "HC"
+   ],
+   "acid": "HT",
+   "soften": 0.25,
+   "keep_lines": [
+    "HT"
+   ],
+   "steps": [
+    {
+     "vars": "B",
+     "inst": "CH",
+     "steps": [
+      6,
+      14
+     ],
+     "prob": 60
+    },
+    {
+     "vars": "ABC",
+     "inst": "HT",
+     "step": 3,
+     "velocity": 100
+    },
+    {
+     "vars": "EFGH",
+     "inst": "HT",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "CD",
+     "inst": "HC",
+     "step": 3,
+     "velocity": 100
+    },
+    {
+     "vars": "EFGH",
+     "inst": "HC",
+     "step": 15,
+     "velocity": 100
+    },
+    {
+     "vars": "FGH",
+     "inst": "LT",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "EFGH",
+     "inst": "MT",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "EFGH",
+     "inst": "CC",
+     "step": 7,
+     "velocity": 100
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": null,
+   "step_extras": [
+    {
+     "inst": "LT",
+     "kind": "1/2",
+     "where": [
+      "F",
+      "G",
+      "H",
+      "F1",
+      "F2"
+     ],
+     "steps": 5
+    },
+    {
+     "inst": "RS",
+     "kind": "1/2",
+     "where": [
+      "E",
+      "H",
+      "F1"
+     ],
+     "steps": 6
+    }
+   ],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -803,64 +951,6 @@
     "MT",
     "RS"
    ],
-   "kit_design": {
-    "BD": {
-     "tone": "909 Attack Bass",
-     "decay": 115
-    },
-    "SD": {
-     "tone": "909 Snare1",
-     "decay": 110
-    },
-    "LT": {
-     "tone": "909 Low Tom",
-     "decay": 110
-    },
-    "MT": {
-     "tone": "Percussive Bass",
-     "decay": 100
-    },
-    "HT": {
-     "tone": "Deep SH Bass",
-     "decay": 110,
-     "reverb": 30,
-     "fx_from": {
-      "kit": 77,
-      "inst": "LT"
-     }
-    },
-    "RS": {
-     "tone": "707 Rim Shot/CB",
-     "decay": 100,
-     "delay": 60
-    },
-    "HC": {
-     "tone": "909 Hand Clap",
-     "decay": 120
-    },
-    "CH": {
-     "tone": "909 Closed HH",
-     "decay": 65
-    },
-    "OH": {
-     "tone": "909 Open HH",
-     "decay": 100
-    },
-    "CC": {
-     "tone": "626 Ride Cup",
-     "decay": 90
-    },
-    "RC": {
-     "tone": "909 Ride Cymbal",
-     "decay": 130
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [
-    "HC"
-   ],
-   "acid": "HT",
    "tune_lines": [
     "MT",
     "HT",
@@ -880,89 +970,7 @@
     5.19,
     5.23
    ],
-   "shuffle": 7,
-   "soften": 0.25,
-   "keep_lines": [
-    "HT"
-   ],
-   "steps": [
-    {
-     "vars": "B",
-     "inst": "CH",
-     "steps": [
-      6,
-      14
-     ],
-     "prob": 60
-    },
-    {
-     "vars": "ABC",
-     "inst": "HT",
-     "step": 3,
-     "velocity": 100
-    },
-    {
-     "vars": "EFGH",
-     "inst": "HT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "CD",
-     "inst": "HC",
-     "step": 3,
-     "velocity": 100
-    },
-    {
-     "vars": "EFGH",
-     "inst": "HC",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "FGH",
-     "inst": "LT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "EFGH",
-     "inst": "MT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "EFGH",
-     "inst": "CC",
-     "step": 7,
-     "velocity": 100
-    }
-   ],
-   "master_prob": null,
-   "step_extras": [
-    {
-     "inst": "LT",
-     "kind": "1/2",
-     "where": [
-      "F",
-      "G",
-      "H",
-      "F1",
-      "F2"
-     ],
-     "steps": 5
-    },
-    {
-     "inst": "RS",
-     "kind": "1/2",
-     "where": [
-      "E",
-      "H",
-      "F1"
-     ],
-     "steps": 6
-    }
-   ]
+   "shuffle": 7
   },
   {
    "index": 5,
@@ -982,6 +990,156 @@
    "kit_panel": 117,
    "source_kit": 73,
    "source_kit_panel": 74,
+   "kit_design": {
+    "BD": {
+     "tone": "909 Attack Bass",
+     "decay": 115
+    },
+    "SD": {
+     "tone": "Analog Snare1",
+     "decay": 100
+    },
+    "LT": {
+     "tone": "Analog Tom",
+     "decay": 110
+    },
+    "MT": {
+     "tone": "Prog.Trance Bass",
+     "decay": 110,
+     "reverb": 30,
+     "fx_from": {
+      "kit": 77,
+      "inst": "LT"
+     }
+    },
+    "HT": {
+     "tone": "Modular Tom",
+     "decay": 100,
+     "delay": 60
+    },
+    "RS": {
+     "tone": "808 Rim Shot",
+     "decay": 90
+    },
+    "HC": {
+     "tone": "Analog Clap1",
+     "decay": 120
+    },
+    "CH": {
+     "tone": "Comp Closed HH",
+     "decay": 65
+    },
+    "OH": {
+     "tone": "Comp Open HH",
+     "decay": 100
+    },
+    "CC": {
+     "tone": "909 Crash Cymbal",
+     "decay": 140
+    },
+    "RC": {
+     "tone": "909 Ride Cymbal",
+     "decay": 130
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [
+    "SD",
+    "MT",
+    "RS",
+    "LT",
+    "HT",
+    "RC"
+   ],
+   "acid": "MT",
+   "soften": 0.25,
+   "keep_lines": [
+    "MT"
+   ],
+   "steps": [
+    {
+     "vars": "ABEF",
+     "inst": "CH",
+     "steps": [
+      4,
+      8,
+      12,
+      16
+     ],
+     "prob": 70
+    },
+    {
+     "vars": "AE",
+     "inst": "MT",
+     "steps": [
+      7,
+      15
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "BF",
+     "inst": "MT",
+     "step": 11,
+     "velocity": 100
+    },
+    {
+     "vars": "CG",
+     "inst": "MT",
+     "steps": [
+      7,
+      11
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "G",
+     "inst": "MT",
+     "step": 14,
+     "sub": "1/2"
+    },
+    {
+     "vars": "ACEG",
+     "inst": "SD",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "BF",
+     "inst": "SD",
+     "step": 11,
+     "velocity": 100
+    },
+    {
+     "vars": "F",
+     "inst": "HC",
+     "step": 15,
+     "velocity": 100
+    },
+    {
+     "vars": "E",
+     "inst": "LT",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "F",
+     "inst": "LT",
+     "step": 11,
+     "velocity": 100
+    },
+    {
+     "vars": "G",
+     "inst": "HT",
+     "step": 7,
+     "velocity": 100
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": null,
+   "step_extras": [],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -1075,157 +1233,9 @@
     "MT",
     "RS"
    ],
-   "kit_design": {
-    "BD": {
-     "tone": "909 Attack Bass",
-     "decay": 115
-    },
-    "SD": {
-     "tone": "Analog Snare1",
-     "decay": 100
-    },
-    "LT": {
-     "tone": "Analog Tom",
-     "decay": 110
-    },
-    "MT": {
-     "tone": "Prog.Trance Bass",
-     "decay": 110,
-     "reverb": 30,
-     "fx_from": {
-      "kit": 77,
-      "inst": "LT"
-     }
-    },
-    "HT": {
-     "tone": "Modular Tom",
-     "decay": 100,
-     "delay": 60
-    },
-    "RS": {
-     "tone": "808 Rim Shot",
-     "decay": 90
-    },
-    "HC": {
-     "tone": "Analog Clap1",
-     "decay": 120
-    },
-    "CH": {
-     "tone": "Comp Closed HH",
-     "decay": 65
-    },
-    "OH": {
-     "tone": "Comp Open HH",
-     "decay": 100
-    },
-    "CC": {
-     "tone": "909 Crash Cymbal",
-     "decay": 140
-    },
-    "RC": {
-     "tone": "909 Ride Cymbal",
-     "decay": 130
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [
-    "SD",
-    "MT",
-    "RS",
-    "LT",
-    "HT",
-    "RC"
-   ],
-   "acid": "MT",
    "tune_lines": [],
    "tune_offsets": [],
-   "shuffle": 77,
-   "soften": 0.25,
-   "keep_lines": [
-    "MT"
-   ],
-   "steps": [
-    {
-     "vars": "ABEF",
-     "inst": "CH",
-     "steps": [
-      4,
-      8,
-      12,
-      16
-     ],
-     "prob": 70
-    },
-    {
-     "vars": "AE",
-     "inst": "MT",
-     "steps": [
-      7,
-      15
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "BF",
-     "inst": "MT",
-     "step": 11,
-     "velocity": 100
-    },
-    {
-     "vars": "CG",
-     "inst": "MT",
-     "steps": [
-      7,
-      11
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "G",
-     "inst": "MT",
-     "step": 14,
-     "sub": "1/2"
-    },
-    {
-     "vars": "ACEG",
-     "inst": "SD",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "BF",
-     "inst": "SD",
-     "step": 11,
-     "velocity": 100
-    },
-    {
-     "vars": "F",
-     "inst": "HC",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "E",
-     "inst": "LT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "F",
-     "inst": "LT",
-     "step": 11,
-     "velocity": 100
-    },
-    {
-     "vars": "G",
-     "inst": "HT",
-     "step": 7,
-     "velocity": 100
-    }
-   ],
-   "master_prob": null,
-   "step_extras": []
+   "shuffle": 77
   },
   {
    "index": 6,
@@ -1245,6 +1255,128 @@
    "kit_panel": 118,
    "source_kit": 101,
    "source_kit_panel": 102,
+   "kit_design": {
+    "BD": {
+     "tone": "Tube Kick",
+     "decay": 115
+    },
+    "SD": {
+     "tone": "Industrial Snare",
+     "decay": 105
+    },
+    "LT": {
+     "tone": "Modular Tom",
+     "decay": 105
+    },
+    "MT": {
+     "tone": "Analog Tom",
+     "decay": 105
+    },
+    "HT": {
+     "tone": "Sat Mod High Tom",
+     "decay": 100
+    },
+    "RS": {
+     "tone": "909 Rim Shot",
+     "decay": 90,
+     "delay": 50
+    },
+    "HC": {
+     "tone": "EDM Clap",
+     "decay": 115
+    },
+    "CH": {
+     "tone": "Comp Closed HH",
+     "decay": 60
+    },
+    "OH": {
+     "tone": "Comp Open HH",
+     "decay": 95
+    },
+    "CC": {
+     "tone": "Stereo Cymbal",
+     "decay": 140
+    },
+    "RC": {
+     "tone": "909 Ride Cymbal",
+     "decay": 125
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [],
+   "acid": null,
+   "soften": 0.25,
+   "keep_lines": [],
+   "steps": [
+    {
+     "vars": "BD",
+     "inst": "RS",
+     "steps": [
+      5,
+      10
+     ],
+     "prob": 60
+    },
+    {
+     "vars": "ABDF",
+     "inst": "CH",
+     "steps": [
+      3,
+      11
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "C",
+     "inst": "CH",
+     "step": 3,
+     "velocity": 100
+    },
+    {
+     "vars": "GH",
+     "inst": "SD",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "CDF",
+     "inst": "LT",
+     "step": 3,
+     "velocity": 100
+    },
+    {
+     "vars": "H",
+     "inst": "LT",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "ABCDF",
+     "inst": "MT",
+     "step": 15,
+     "velocity": 100
+    },
+    {
+     "vars": "BCD",
+     "inst": "HT",
+     "step": 15,
+     "velocity": 100
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": 20,
+   "step_extras": [
+    {
+     "inst": "HT",
+     "kind": "prob",
+     "where": [
+      "B"
+     ],
+     "steps": 4
+    }
+   ],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -1327,131 +1459,11 @@
    ],
    "poly_tracks": [],
    "pitched_motion": [],
-   "kit_design": {
-    "BD": {
-     "tone": "Tube Kick",
-     "decay": 115
-    },
-    "SD": {
-     "tone": "Industrial Snare",
-     "decay": 105
-    },
-    "LT": {
-     "tone": "Modular Tom",
-     "decay": 105
-    },
-    "MT": {
-     "tone": "Analog Tom",
-     "decay": 105
-    },
-    "HT": {
-     "tone": "Sat Mod High Tom",
-     "decay": 100
-    },
-    "RS": {
-     "tone": "909 Rim Shot",
-     "decay": 90,
-     "delay": 50
-    },
-    "HC": {
-     "tone": "EDM Clap",
-     "decay": 115
-    },
-    "CH": {
-     "tone": "Comp Closed HH",
-     "decay": 60
-    },
-    "OH": {
-     "tone": "Comp Open HH",
-     "decay": 95
-    },
-    "CC": {
-     "tone": "Stereo Cymbal",
-     "decay": 140
-    },
-    "RC": {
-     "tone": "909 Ride Cymbal",
-     "decay": 125
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [],
-   "acid": null,
    "tune_lines": [
     "SD"
    ],
    "tune_offsets": [],
-   "shuffle": 0,
-   "soften": 0.25,
-   "keep_lines": [],
-   "steps": [
-    {
-     "vars": "BD",
-     "inst": "RS",
-     "steps": [
-      5,
-      10
-     ],
-     "prob": 60
-    },
-    {
-     "vars": "ABDF",
-     "inst": "CH",
-     "steps": [
-      3,
-      11
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "C",
-     "inst": "CH",
-     "step": 3,
-     "velocity": 100
-    },
-    {
-     "vars": "GH",
-     "inst": "SD",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "CDF",
-     "inst": "LT",
-     "step": 3,
-     "velocity": 100
-    },
-    {
-     "vars": "H",
-     "inst": "LT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "ABCDF",
-     "inst": "MT",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "BCD",
-     "inst": "HT",
-     "step": 15,
-     "velocity": 100
-    }
-   ],
-   "master_prob": 20,
-   "step_extras": [
-    {
-     "inst": "HT",
-     "kind": "prob",
-     "where": [
-      "B"
-     ],
-     "steps": 4
-    }
-   ]
+   "shuffle": 0
   },
   {
    "index": 7,
@@ -1471,6 +1483,118 @@
    "kit_panel": 119,
    "source_kit": 58,
    "source_kit_panel": 59,
+   "kit_design": {
+    "BD": {
+     "tone": "Sat Kick",
+     "decay": 110
+    },
+    "SD": {
+     "tone": "909 Dist. Snare",
+     "decay": 100
+    },
+    "LT": {
+     "tone": "Sat Mod Low Tom",
+     "decay": 105
+    },
+    "MT": {
+     "tone": "Modular Tom",
+     "decay": 100
+    },
+    "HT": {
+     "tone": "Sat Mod High Tom",
+     "decay": 100
+    },
+    "RS": {
+     "tone": "909 Rim Shot",
+     "decay": 95
+    },
+    "HC": {
+     "tone": "909 Dist.Clap",
+     "decay": 110
+    },
+    "CH": {
+     "tone": "909 Closed HH",
+     "decay": 60
+    },
+    "OH": {
+     "tone": "909 Open HH",
+     "decay": 95
+    },
+    "CC": {
+     "tone": "Industrial Hit1",
+     "decay": 120
+    },
+    "RC": {
+     "tone": "909 Ride Cymbal",
+     "decay": 125
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [],
+   "acid": null,
+   "soften": 0.25,
+   "keep_lines": [],
+   "steps": [
+    {
+     "vars": "CDEFGH",
+     "inst": "CH",
+     "steps": [
+      14,
+      16
+     ],
+     "prob": 70
+    },
+    {
+     "vars": "CDEFGH",
+     "inst": "CH",
+     "steps": [
+      7,
+      15
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "H",
+     "inst": "RS",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "BCDEFGH",
+     "inst": "SD",
+     "step": 11,
+     "velocity": 100
+    },
+    {
+     "vars": "BCDEFGH",
+     "inst": "LT",
+     "step": 3,
+     "velocity": 100
+    },
+    {
+     "vars": "FGH",
+     "inst": "HT",
+     "step": 11,
+     "velocity": 100
+    },
+    {
+     "vars": "H",
+     "inst": "CC",
+     "step": 11,
+     "velocity": 100
+    },
+    {
+     "vars": "ABCDEFGH",
+     "inst": "RC",
+     "step": 7,
+     "velocity": 100
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": 20,
+   "step_extras": [],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -1553,140 +1677,184 @@
    ],
    "poly_tracks": [],
    "pitched_motion": [],
-   "kit_design": {
-    "BD": {
-     "tone": "Sat Kick",
-     "decay": 110
-    },
-    "SD": {
-     "tone": "909 Dist. Snare",
-     "decay": 100
-    },
-    "LT": {
-     "tone": "Sat Mod Low Tom",
-     "decay": 105
-    },
-    "MT": {
-     "tone": "Modular Tom",
-     "decay": 100
-    },
-    "HT": {
-     "tone": "Sat Mod High Tom",
-     "decay": 100
-    },
-    "RS": {
-     "tone": "909 Rim Shot",
-     "decay": 95
-    },
-    "HC": {
-     "tone": "909 Dist.Clap",
-     "decay": 110
-    },
-    "CH": {
-     "tone": "909 Closed HH",
-     "decay": 60
-    },
-    "OH": {
-     "tone": "909 Open HH",
-     "decay": 95
-    },
-    "CC": {
-     "tone": "Industrial Hit1",
-     "decay": 120
-    },
-    "RC": {
-     "tone": "909 Ride Cymbal",
-     "decay": 125
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [],
-   "acid": null,
    "tune_lines": [
     "RC"
    ],
    "tune_offsets": [],
-   "shuffle": 0,
-   "soften": 0.25,
-   "keep_lines": [],
-   "steps": [
-    {
-     "vars": "CDEFGH",
-     "inst": "CH",
-     "steps": [
-      14,
-      16
-     ],
-     "prob": 70
-    },
-    {
-     "vars": "CDEFGH",
-     "inst": "CH",
-     "steps": [
-      7,
-      15
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "H",
-     "inst": "RS",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "BCDEFGH",
-     "inst": "SD",
-     "step": 11,
-     "velocity": 100
-    },
-    {
-     "vars": "BCDEFGH",
-     "inst": "LT",
-     "step": 3,
-     "velocity": 100
-    },
-    {
-     "vars": "FGH",
-     "inst": "HT",
-     "step": 11,
-     "velocity": 100
-    },
-    {
-     "vars": "H",
-     "inst": "CC",
-     "step": 11,
-     "velocity": 100
-    },
-    {
-     "vars": "ABCDEFGH",
-     "inst": "RC",
-     "step": 7,
-     "velocity": 100
-    }
-   ],
-   "master_prob": 20,
-   "step_extras": []
+   "shuffle": 0
   },
   {
    "index": 8,
    "slot": 119,
    "panel": "8-08",
-   "source": 68,
-   "source_panel": "5-05",
-   "source_name": "Shining Dream",
+   "source": 94,
+   "source_panel": "6-15",
+   "source_name": "----",
    "source_tempo": 125.0,
-   "source_sha256": "285927d875649be8922107a8d31f03183a47565577313f69503f56526b44b0db",
-   "name": "08 INTERLUDE",
+   "source_sha256": "e175d531681620f8ef0c76da10808c6955358a0c22d9ceffd0de0825cac9fdb8",
+   "name": "08 TRAP ACID",
    "bpm": 140,
-   "role": "Light interlude",
-   "energy": 0.3,
-   "notes": "Toms on 6- and 3-step cycles become a melodic polyrhythm: kalimba, mallet and udu. Bring the kick back on a 1 before 8-09.",
+   "role": "Mood lift: trap acid",
+   "energy": 0.6,
+   "notes": "Half-time trap: snare on beat 3 with a soft clap under it. A is hats only, no kick; the D break has a Hey on the snare; H leads out into 8-09 with the kick back.",
    "kit": 119,
    "kit_panel": 120,
-   "source_kit": 68,
-   "source_kit_panel": 69,
+   "source_kit": 94,
+   "source_kit_panel": 95,
+   "kit_design": {
+    "BD": {
+     "tone": "808 Bass1 Long",
+     "decay": 228
+    },
+    "SD": {
+     "tone": "Trap Snare"
+    },
+    "LT": {
+     "tone": "Sustnd808Bs"
+    },
+    "MT": {
+     "tone": "DA VT Hey"
+    },
+    "HT": {
+     "tone": "Hoo!"
+    },
+    "RS": {
+     "tone": "808 Rim Shot"
+    },
+    "HC": {
+     "tone": "808 Hand Clap"
+    },
+    "CH": {
+     "tone": "808 Closed HH"
+    },
+    "OH": {
+     "tone": "808 Open HH"
+    },
+    "CC": {
+     "tone": "808 Cymbal"
+    },
+    "RC": {
+     "tone": "DA VP Move"
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [],
+   "acid": "LT",
+   "soften": 0.25,
+   "keep_lines": [
+    "LT"
+   ],
+   "steps": [
+    {
+     "vars": "AH",
+     "inst": "CH",
+     "steps": [
+      15
+     ],
+     "sub": "1/3"
+    },
+    {
+     "vars": "BD",
+     "inst": "CH",
+     "steps": [
+      7,
+      15
+     ],
+     "sub": "1/3"
+    },
+    {
+     "vars": "CE",
+     "inst": "CH",
+     "steps": [
+      7,
+      15,
+      16
+     ],
+     "sub": "1/3"
+    },
+    {
+     "vars": "FG",
+     "inst": "CH",
+     "steps": [
+      7,
+      8,
+      15,
+      16
+     ],
+     "sub": "1/3"
+    }
+   ],
+   "intro": "A",
+   "lead_out": "H",
+   "master_prob": null,
+   "step_extras": [],
+   "beat": {
+    "A": {
+     "CH": "x.x.x.x.x.x.x.x."
+    },
+    "B": {
+     "BD": "x......x..x.....",
+     "SD": "........x.......",
+     "HC": "........o.......",
+     "CH": "x.x.x.x.x.x.x.x."
+    },
+    "C": {
+     "BD": "x..x......x.....",
+     "SD": "........x.......",
+     "HC": "........o.......",
+     "CH": "xoxoxoxoxoxoxoxo"
+    },
+    "D": {
+     "SD": "........x.......",
+     "MT": "........o.......",
+     "HC": "........o.......",
+     "CH": "x.x.x.x.x.x.x.x."
+    },
+    "E": {
+     "BD": "x......x..x...x.",
+     "SD": "........x.......",
+     "HC": "........o.......",
+     "CH": "xoxoxoxoxoxoxoxo"
+    },
+    "F": {
+     "BD": "x..x...x..x...x.",
+     "SD": "........x.......",
+     "HC": "........o.......",
+     "CH": "xoxoxoxoxoxoxoxo"
+    },
+    "G": {
+     "BD": "x..x...x.xx...x.",
+     "SD": "........x.......",
+     "HC": "........o.......",
+     "CH": "xoxoxoxoxoxoxoxo"
+    },
+    "H": {
+     "BD": "x..x......x.....",
+     "CH": "x.x.x.x.x.x.x.x."
+    }
+   },
+   "line": {
+    "inst": "LT",
+    "notes": {
+     "B": "C2 . . . . . . C2 . . C2 . . . . .",
+     "C": "C2 . . C2 . . . . . . C2 . . . . .",
+     "E": "C2 . . . . . . C2 . . C2 . . . D#2 .",
+     "F": "C2 . . C2 . . . C2 . . C2 . . . A#1 .",
+     "G": "C2 . . C2 . . . C2 . C2 D#2 . . . A#1 .",
+     "H": "C2 . . C2 . . . . . . C2 . . . . ."
+    }
+   },
+   "from_scratch": true,
+   "line_root": "C2",
+   "sounding": [
+    "BD",
+    "SD",
+    "LT",
+    "MT",
+    "HC",
+    "CH"
+   ],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -1696,9 +1864,9 @@
     "CC": "cymbal",
     "RC": "cymbal",
     "RS": "rim",
-    "LT": "odd2",
+    "LT": "acid",
     "MT": "light",
-    "HT": "odd1"
+    "HT": "light"
    },
    "colours": {
     "BD": 0,
@@ -1709,50 +1877,50 @@
     "CC": 8,
     "RC": 8,
     "RS": 9,
-    "LT": 4,
+    "LT": 2,
     "MT": 5,
-    "HT": 3
+    "HT": 5
    },
    "route": [
     {
-     "variation": "B",
+     "variation": "A",
      "role": "intro",
-     "hits": 29
+     "hits": 8
     },
     {
-     "variation": "F",
+     "variation": "B",
      "role": "main",
-     "hits": 29
-    },
-    {
-     "variation": "G",
-     "role": "main",
-     "hits": 29
-    },
-    {
-     "variation": "D",
-     "role": "main",
-     "hits": 30
+     "hits": 16
     },
     {
      "variation": "C",
-     "role": "break (mute the kick)",
-     "hits": 29
+     "role": "main",
+     "hits": 24
     },
     {
-     "variation": "H",
-     "role": "drop",
-     "hits": 30
-    },
-    {
-     "variation": "A",
-     "role": "peak",
-     "hits": 31
+     "variation": "D",
+     "role": "break (no kick)",
+     "hits": 11
     },
     {
      "variation": "E",
+     "role": "drop",
+     "hits": 26
+    },
+    {
+     "variation": "F",
      "role": "peak",
-     "hits": 31
+     "hits": 28
+    },
+    {
+     "variation": "G",
+     "role": "peak",
+     "hits": 30
+    },
+    {
+     "variation": "H",
+     "role": "lead-out",
+     "hits": 14
     }
    ],
    "blocks": [
@@ -1763,171 +1931,51 @@
     "E",
     "F",
     "G",
-    "H",
-    "F1",
-    "F2"
+    "H"
    ],
-   "poly_tracks": [
-    "HT/6",
-    "LT/3",
-    "MT/3"
+   "poly_tracks": [],
+   "pitched_motion": [
+    "LT"
    ],
-   "pitched_motion": [],
-   "kit_design": {
-    "BD": {
-     "tone": "808 Bass1 Long",
-     "decay": 140
-    },
-    "SD": {
-     "tone": "808 Snare1",
-     "decay": 110,
-     "reverb": 60
-    },
-    "LT": {
-     "tone": "Kalimba Mid",
-     "decay": 150,
-     "reverb": 90,
-     "delay": 60
-    },
-    "MT": {
-     "tone": "Tropical Mallet",
-     "decay": 150,
-     "reverb": 90
-    },
-    "HT": {
-     "tone": "Udu Pot Short",
-     "decay": 130,
-     "reverb": 60
-    },
-    "RS": {
-     "tone": "808 Rim Shot",
-     "decay": 100
-    },
-    "HC": {
-     "tone": "808 Finger Snap",
-     "decay": 110,
-     "reverb": 70
-    },
-    "CH": {
-     "tone": "808 Closed HH",
-     "decay": 70
-    },
-    "OH": {
-     "tone": "808 Open HH",
-     "decay": 110
-    },
-    "CC": {
-     "tone": "Udu Pot Mute",
-     "decay": 110,
-     "reverb": 50
-    },
-    "RC": {
-     "tone": "626 Ride Cup",
-     "decay": 100,
-     "reverb": 40
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [],
-   "acid": null,
    "tune_lines": [
-    "RC"
+    "LT"
    ],
-   "tune_offsets": [],
+   "tune_offsets": [
+    -2.02,
+    0.0,
+    3.0
+   ],
    "shuffle": 0,
-   "soften": 0.25,
-   "keep_lines": [],
-   "steps": [
-    {
-     "vars": "ABCDEFGH",
-     "inst": "CH",
-     "steps": [
-      15
-     ],
-     "prob": 70
-    },
-    {
-     "vars": "ABCDEFGH",
-     "inst": "CH",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "DH",
-     "inst": "RS",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "ADEH",
-     "inst": "LT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "BF",
-     "inst": "LT",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "CG",
-     "inst": "LT",
-     "step": 11,
-     "velocity": 100
-    },
-    {
-     "vars": "ADEH",
-     "inst": "MT",
-     "step": 11,
-     "velocity": 100
-    },
-    {
-     "vars": "BF",
-     "inst": "MT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "CG",
-     "inst": "MT",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "AE",
-     "inst": "HT",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "BF",
-     "inst": "HT",
-     "step": 11,
-     "velocity": 100
-    },
-    {
-     "vars": "CG",
-     "inst": "HT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "DH",
-     "inst": "HT",
-     "step": 3,
-     "velocity": 100
-    },
-    {
-     "vars": "ABCDEFGH",
-     "inst": "CC",
-     "step": 15,
-     "velocity": 100
-    }
-   ],
-   "master_prob": -20,
-   "step_extras": []
+   "softened": {
+    "scaled": 0,
+    "cleared": 0,
+    "decay_cleared": 0
+   },
+   "steps_applied": {
+    "changed": [
+     "A CH 15",
+     "H CH 15",
+     "B CH 7",
+     "B CH 15",
+     "D CH 7",
+     "D CH 15",
+     "C CH 7",
+     "C CH 15",
+     "C CH 16",
+     "E CH 7",
+     "E CH 15",
+     "E CH 16",
+     "F CH 7",
+     "F CH 8",
+     "F CH 15",
+     "F CH 16",
+     "G CH 7",
+     "G CH 8",
+     "G CH 15",
+     "G CH 16"
+    ],
+    "skipped": []
+   }
   },
   {
    "index": 9,
@@ -1947,6 +1995,134 @@
    "kit_panel": 121,
    "source_kit": 84,
    "source_kit_panel": 85,
+   "kit_design": {
+    "BD": {
+     "tone": "Modular Kick",
+     "decay": 105
+    },
+    "SD": {
+     "tone": "Sat Snare",
+     "decay": 100
+    },
+    "LT": {
+     "tone": "Sat Mod Low Tom",
+     "decay": 100
+    },
+    "MT": {
+     "tone": "Modular Tom",
+     "decay": 95
+    },
+    "HT": {
+     "tone": "Sat Mod High Tom",
+     "decay": 95
+    },
+    "RS": {
+     "tone": "909 Rim Shot",
+     "decay": 80
+    },
+    "HC": {
+     "tone": "909 Dist.Clap",
+     "decay": 105
+    },
+    "CH": {
+     "tone": "Sat Closed HH",
+     "decay": 50
+    },
+    "OH": {
+     "tone": "Sat Open HH",
+     "decay": 85
+    },
+    "CC": {
+     "tone": "Industrial Hit1",
+     "decay": 110
+    },
+    "RC": {
+     "tone": "909 Ride Cymbal",
+     "decay": 115
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [
+    "SD"
+   ],
+   "acid": null,
+   "soften": 0.25,
+   "keep_lines": [],
+   "steps": [
+    {
+     "vars": "ABCDE",
+     "inst": "OH",
+     "steps": [
+      4,
+      8,
+      12,
+      16
+     ],
+     "prob": 70
+    },
+    {
+     "vars": "ABCDEG",
+     "inst": "CH",
+     "steps": [
+      7,
+      15
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "DEF",
+     "inst": "RS",
+     "steps": [
+      3,
+      15
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "BCDEFGH",
+     "inst": "LT",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "BCDEFGH",
+     "inst": "MT",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "CDF",
+     "inst": "HT",
+     "step": 3,
+     "velocity": 100
+    },
+    {
+     "vars": "ABCDE",
+     "inst": "RC",
+     "step": 3,
+     "velocity": 100
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": 30,
+   "step_extras": [
+    {
+     "inst": "CH",
+     "kind": "1/2",
+     "where": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "G",
+      "F2"
+     ],
+     "steps": 7
+    }
+   ],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -2029,137 +2205,11 @@
    ],
    "poly_tracks": [],
    "pitched_motion": [],
-   "kit_design": {
-    "BD": {
-     "tone": "Modular Kick",
-     "decay": 105
-    },
-    "SD": {
-     "tone": "Sat Snare",
-     "decay": 100
-    },
-    "LT": {
-     "tone": "Sat Mod Low Tom",
-     "decay": 100
-    },
-    "MT": {
-     "tone": "Modular Tom",
-     "decay": 95
-    },
-    "HT": {
-     "tone": "Sat Mod High Tom",
-     "decay": 95
-    },
-    "RS": {
-     "tone": "909 Rim Shot",
-     "decay": 80
-    },
-    "HC": {
-     "tone": "909 Dist.Clap",
-     "decay": 105
-    },
-    "CH": {
-     "tone": "Sat Closed HH",
-     "decay": 50
-    },
-    "OH": {
-     "tone": "Sat Open HH",
-     "decay": 85
-    },
-    "CC": {
-     "tone": "Industrial Hit1",
-     "decay": 110
-    },
-    "RC": {
-     "tone": "909 Ride Cymbal",
-     "decay": 115
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [
-    "SD"
-   ],
-   "acid": null,
    "tune_lines": [
     "SD"
    ],
    "tune_offsets": [],
-   "shuffle": 0,
-   "soften": 0.25,
-   "keep_lines": [],
-   "steps": [
-    {
-     "vars": "ABCDE",
-     "inst": "OH",
-     "steps": [
-      4,
-      8,
-      12,
-      16
-     ],
-     "prob": 70
-    },
-    {
-     "vars": "ABCDEG",
-     "inst": "CH",
-     "steps": [
-      7,
-      15
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "DEF",
-     "inst": "RS",
-     "steps": [
-      3,
-      15
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "BCDEFGH",
-     "inst": "LT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "BCDEFGH",
-     "inst": "MT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "CDF",
-     "inst": "HT",
-     "step": 3,
-     "velocity": 100
-    },
-    {
-     "vars": "ABCDE",
-     "inst": "RC",
-     "step": 3,
-     "velocity": 100
-    }
-   ],
-   "master_prob": 30,
-   "step_extras": [
-    {
-     "inst": "CH",
-     "kind": "1/2",
-     "where": [
-      "A",
-      "B",
-      "C",
-      "D",
-      "E",
-      "G",
-      "F2"
-     ],
-     "steps": 7
-    }
-   ]
+   "shuffle": 0
   },
   {
    "index": 10,
@@ -2179,6 +2229,143 @@
    "kit_panel": 122,
    "source_kit": 89,
    "source_kit_panel": 90,
+   "kit_design": {
+    "BD": {
+     "tone": "Tube Kick",
+     "decay": 105
+    },
+    "SD": {
+     "tone": "Noise Snare",
+     "decay": 95
+    },
+    "LT": {
+     "tone": "Analog Tom",
+     "decay": 100
+    },
+    "MT": {
+     "tone": "Modular Tom",
+     "decay": 95
+    },
+    "HT": {
+     "tone": "Deep SH Bass",
+     "decay": 100,
+     "reverb": 20,
+     "fx_from": {
+      "kit": 77,
+      "inst": "LT"
+     }
+    },
+    "RS": {
+     "tone": "909 Rim Shot",
+     "decay": 80,
+     "delay": 50
+    },
+    "HC": {
+     "tone": "MG888 Clap",
+     "decay": 105
+    },
+    "CH": {
+     "tone": "Lo-Bit Closed HH",
+     "decay": 50
+    },
+    "OH": {
+     "tone": "Lo-Bit Open HH",
+     "decay": 85
+    },
+    "CC": {
+     "tone": "Metal Bang",
+     "decay": 110
+    },
+    "RC": {
+     "tone": "626 Ride Cymbal",
+     "decay": 110
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [
+    "HT",
+    "MT",
+    "OH",
+    "RC"
+   ],
+   "acid": "HT",
+   "soften": 0.25,
+   "keep_lines": [
+    "HT"
+   ],
+   "steps": [
+    {
+     "vars": "ABCDEFGH",
+     "inst": "CH",
+     "steps": [
+      3,
+      11
+     ],
+     "prob": 70
+    },
+    {
+     "vars": "ACEG",
+     "inst": "HT",
+     "steps": [
+      7,
+      11
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "BDFH",
+     "inst": "HT",
+     "steps": [
+      3,
+      15
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "H",
+     "inst": "HT",
+     "step": 12,
+     "sub": "1/2"
+    },
+    {
+     "vars": "H",
+     "inst": "SD",
+     "step": 15,
+     "velocity": 100
+    },
+    {
+     "vars": "ACEG",
+     "inst": "MT",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "BDFH",
+     "inst": "MT",
+     "step": 15,
+     "velocity": 100
+    },
+    {
+     "vars": "ABCEFG",
+     "inst": "RC",
+     "step": 7,
+     "velocity": 100
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": 20,
+   "step_extras": [
+    {
+     "inst": "CH",
+     "kind": "1/2",
+     "where": [
+      "F1"
+     ],
+     "steps": 2
+    }
+   ],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -2265,144 +2452,9 @@
    "pitched_motion": [
     "HT"
    ],
-   "kit_design": {
-    "BD": {
-     "tone": "Tube Kick",
-     "decay": 105
-    },
-    "SD": {
-     "tone": "Noise Snare",
-     "decay": 95
-    },
-    "LT": {
-     "tone": "Analog Tom",
-     "decay": 100
-    },
-    "MT": {
-     "tone": "Modular Tom",
-     "decay": 95
-    },
-    "HT": {
-     "tone": "Deep SH Bass",
-     "decay": 100,
-     "reverb": 20,
-     "fx_from": {
-      "kit": 77,
-      "inst": "LT"
-     }
-    },
-    "RS": {
-     "tone": "909 Rim Shot",
-     "decay": 80,
-     "delay": 50
-    },
-    "HC": {
-     "tone": "MG888 Clap",
-     "decay": 105
-    },
-    "CH": {
-     "tone": "Lo-Bit Closed HH",
-     "decay": 50
-    },
-    "OH": {
-     "tone": "Lo-Bit Open HH",
-     "decay": 85
-    },
-    "CC": {
-     "tone": "Metal Bang",
-     "decay": 110
-    },
-    "RC": {
-     "tone": "626 Ride Cymbal",
-     "decay": 110
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [
-    "HT",
-    "MT",
-    "OH",
-    "RC"
-   ],
-   "acid": "HT",
    "tune_lines": [],
    "tune_offsets": [],
-   "shuffle": 0,
-   "soften": 0.25,
-   "keep_lines": [
-    "HT"
-   ],
-   "steps": [
-    {
-     "vars": "ABCDEFGH",
-     "inst": "CH",
-     "steps": [
-      3,
-      11
-     ],
-     "prob": 70
-    },
-    {
-     "vars": "ACEG",
-     "inst": "HT",
-     "steps": [
-      7,
-      11
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "BDFH",
-     "inst": "HT",
-     "steps": [
-      3,
-      15
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "H",
-     "inst": "HT",
-     "step": 12,
-     "sub": "1/2"
-    },
-    {
-     "vars": "H",
-     "inst": "SD",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "ACEG",
-     "inst": "MT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "BDFH",
-     "inst": "MT",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "ABCEFG",
-     "inst": "RC",
-     "step": 7,
-     "velocity": 100
-    }
-   ],
-   "master_prob": 20,
-   "step_extras": [
-    {
-     "inst": "CH",
-     "kind": "1/2",
-     "where": [
-      "F1"
-     ],
-     "steps": 2
-    }
-   ]
+   "shuffle": 0
   },
   {
    "index": 11,
@@ -2422,6 +2474,111 @@
    "kit_panel": 123,
    "source_kit": 80,
    "source_kit_panel": 81,
+   "kit_design": {
+    "BD": {
+     "tone": "Sat Kick",
+     "decay": 100
+    },
+    "SD": {
+     "tone": "Industrial Snare",
+     "decay": 95
+    },
+    "LT": {
+     "tone": "Sat Mod Low Tom",
+     "decay": 95
+    },
+    "MT": {
+     "tone": "Modular Tom",
+     "decay": 90
+    },
+    "HT": {
+     "tone": "Sat Mod High Tom",
+     "decay": 90
+    },
+    "RS": {
+     "tone": "909 Rim Shot",
+     "decay": 60
+    },
+    "HC": {
+     "tone": "909 Dist.Clap",
+     "decay": 100
+    },
+    "CH": {
+     "tone": "Sat Closed HH",
+     "decay": 48
+    },
+    "OH": {
+     "tone": "Sat Open HH",
+     "decay": 80
+    },
+    "CC": {
+     "tone": "Industrial Hit2",
+     "decay": 110
+    },
+    "RC": {
+     "tone": "909 Ride Cymbal",
+     "decay": 110
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [],
+   "acid": null,
+   "soften": 0.25,
+   "keep_lines": [],
+   "steps": [
+    {
+     "vars": "ABCDEFG",
+     "inst": "RS",
+     "steps": [
+      2,
+      6,
+      10,
+      14
+     ],
+     "prob": 70
+    },
+    {
+     "vars": "DEFGH",
+     "inst": "CH",
+     "steps": [
+      7,
+      15
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "ABCDEFG",
+     "inst": "RS",
+     "steps": [
+      7,
+      15
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "BEF",
+     "inst": "SD",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "CDEF",
+     "inst": "HT",
+     "step": 3,
+     "velocity": 100
+    },
+    {
+     "vars": "EFGH",
+     "inst": "RC",
+     "step": 7,
+     "velocity": 100
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": null,
+   "step_extras": [],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -2504,112 +2661,9 @@
    ],
    "poly_tracks": [],
    "pitched_motion": [],
-   "kit_design": {
-    "BD": {
-     "tone": "Sat Kick",
-     "decay": 100
-    },
-    "SD": {
-     "tone": "Industrial Snare",
-     "decay": 95
-    },
-    "LT": {
-     "tone": "Sat Mod Low Tom",
-     "decay": 95
-    },
-    "MT": {
-     "tone": "Modular Tom",
-     "decay": 90
-    },
-    "HT": {
-     "tone": "Sat Mod High Tom",
-     "decay": 90
-    },
-    "RS": {
-     "tone": "909 Rim Shot",
-     "decay": 60
-    },
-    "HC": {
-     "tone": "909 Dist.Clap",
-     "decay": 100
-    },
-    "CH": {
-     "tone": "Sat Closed HH",
-     "decay": 48
-    },
-    "OH": {
-     "tone": "Sat Open HH",
-     "decay": 80
-    },
-    "CC": {
-     "tone": "Industrial Hit2",
-     "decay": 110
-    },
-    "RC": {
-     "tone": "909 Ride Cymbal",
-     "decay": 110
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [],
-   "acid": null,
    "tune_lines": [],
    "tune_offsets": [],
-   "shuffle": 0,
-   "soften": 0.25,
-   "keep_lines": [],
-   "steps": [
-    {
-     "vars": "ABCDEFG",
-     "inst": "RS",
-     "steps": [
-      2,
-      6,
-      10,
-      14
-     ],
-     "prob": 70
-    },
-    {
-     "vars": "DEFGH",
-     "inst": "CH",
-     "steps": [
-      7,
-      15
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "ABCDEFG",
-     "inst": "RS",
-     "steps": [
-      7,
-      15
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "BEF",
-     "inst": "SD",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "CDEF",
-     "inst": "HT",
-     "step": 3,
-     "velocity": 100
-    },
-    {
-     "vars": "EFGH",
-     "inst": "RC",
-     "step": 7,
-     "velocity": 100
-    }
-   ],
-   "master_prob": null,
-   "step_extras": []
+   "shuffle": 0
   },
   {
    "index": 12,
@@ -2629,6 +2683,99 @@
    "kit_panel": 124,
    "source_kit": 85,
    "source_kit_panel": 86,
+   "kit_design": {
+    "BD": {
+     "tone": "808 Bass1 Long",
+     "decay": 140
+    },
+    "SD": {
+     "tone": "808 Snare2",
+     "decay": 110,
+     "reverb": 70
+    },
+    "LT": {
+     "tone": "SoftPad minor7th",
+     "decay": 200,
+     "reverb": 110
+    },
+    "MT": {
+     "tone": "Deep SH Bass",
+     "decay": 120,
+     "reverb": 90,
+     "delay": 50,
+     "fx_from": {
+      "kit": 77,
+      "inst": "LT"
+     }
+    },
+    "HT": {
+     "tone": "Kalimba High",
+     "decay": 140,
+     "reverb": 90,
+     "delay": 80
+    },
+    "RS": {
+     "tone": "Cross Stick",
+     "decay": 100
+    },
+    "HC": {
+     "tone": "808 Finger Snap",
+     "decay": 110,
+     "reverb": 60
+    },
+    "CH": {
+     "tone": "808 Closed HH",
+     "decay": 65
+    },
+    "OH": {
+     "tone": "808 Open HH",
+     "decay": 110
+    },
+    "CC": {
+     "tone": "Stereo Cymbal",
+     "decay": 160,
+     "reverb": 60
+    },
+    "RC": {
+     "tone": "606 Cymbal",
+     "decay": 100
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [],
+   "acid": "MT",
+   "soften": 0.25,
+   "keep_lines": [
+    "MT",
+    "LT"
+   ],
+   "steps": [
+    {
+     "vars": "ABCDG",
+     "inst": "CH",
+     "steps": [
+      2,
+      6,
+      10,
+      14
+     ],
+     "prob": 70
+    },
+    {
+     "vars": "CDEF",
+     "inst": "MT",
+     "steps": [
+      11,
+      15
+     ],
+     "velocity": 100
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": -30,
+   "step_extras": [],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -2715,68 +2862,6 @@
     "LT",
     "MT"
    ],
-   "kit_design": {
-    "BD": {
-     "tone": "808 Bass1 Long",
-     "decay": 140
-    },
-    "SD": {
-     "tone": "808 Snare2",
-     "decay": 110,
-     "reverb": 70
-    },
-    "LT": {
-     "tone": "SoftPad minor7th",
-     "decay": 200,
-     "reverb": 110
-    },
-    "MT": {
-     "tone": "Deep SH Bass",
-     "decay": 120,
-     "reverb": 90,
-     "delay": 50,
-     "fx_from": {
-      "kit": 77,
-      "inst": "LT"
-     }
-    },
-    "HT": {
-     "tone": "Kalimba High",
-     "decay": 140,
-     "reverb": 90,
-     "delay": 80
-    },
-    "RS": {
-     "tone": "Cross Stick",
-     "decay": 100
-    },
-    "HC": {
-     "tone": "808 Finger Snap",
-     "decay": 110,
-     "reverb": 60
-    },
-    "CH": {
-     "tone": "808 Closed HH",
-     "decay": 65
-    },
-    "OH": {
-     "tone": "808 Open HH",
-     "decay": 110
-    },
-    "CC": {
-     "tone": "Stereo Cymbal",
-     "decay": 160,
-     "reverb": 60
-    },
-    "RC": {
-     "tone": "606 Cymbal",
-     "decay": 100
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [],
-   "acid": "MT",
    "tune_lines": [
     "SD",
     "LT",
@@ -2800,36 +2885,7 @@
     1.52,
     1.89
    ],
-   "shuffle": 41,
-   "soften": 0.25,
-   "keep_lines": [
-    "MT",
-    "LT"
-   ],
-   "steps": [
-    {
-     "vars": "ABCDG",
-     "inst": "CH",
-     "steps": [
-      2,
-      6,
-      10,
-      14
-     ],
-     "prob": 70
-    },
-    {
-     "vars": "CDEF",
-     "inst": "MT",
-     "steps": [
-      11,
-      15
-     ],
-     "velocity": 100
-    }
-   ],
-   "master_prob": -30,
-   "step_extras": []
+   "shuffle": 41
   },
   {
    "index": 13,
@@ -2849,6 +2905,100 @@
    "kit_panel": 125,
    "source_kit": 59,
    "source_kit_panel": 60,
+   "kit_design": {
+    "BD": {
+     "tone": "Tube Kick",
+     "decay": 112
+    },
+    "SD": {
+     "tone": "909 Dist. Snare",
+     "decay": 100
+    },
+    "LT": {
+     "tone": "Sat Mod Low Tom",
+     "decay": 105
+    },
+    "MT": {
+     "tone": "Prog.Trance Bass",
+     "decay": 105,
+     "reverb": 30,
+     "fx_from": {
+      "kit": 77,
+      "inst": "LT"
+     }
+    },
+    "HT": {
+     "tone": "Modular Tom",
+     "decay": 100
+    },
+    "RS": {
+     "tone": "909 Rim Shot",
+     "decay": 95
+    },
+    "HC": {
+     "tone": "Poly Clap",
+     "decay": 110
+    },
+    "CH": {
+     "tone": "909 Closed HH",
+     "decay": 60
+    },
+    "OH": {
+     "tone": "909 Open HH",
+     "decay": 95
+    },
+    "CC": {
+     "tone": "909 Crash Cymbal",
+     "decay": 140
+    },
+    "RC": {
+     "tone": "909 Ride Cymbal",
+     "decay": 125
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [],
+   "acid": "MT",
+   "soften": 0.25,
+   "keep_lines": [
+    "MT"
+   ],
+   "steps": [
+    {
+     "vars": "DFGH",
+     "inst": "CH",
+     "steps": [
+      2,
+      6,
+      10,
+      14
+     ],
+     "prob": 70
+    },
+    {
+     "vars": "ABCDEFGH",
+     "inst": "MT",
+     "step": 11,
+     "velocity": 100
+    },
+    {
+     "vars": "BC",
+     "inst": "LT",
+     "step": 15,
+     "velocity": 100
+    },
+    {
+     "vars": "DFGH",
+     "inst": "LT",
+     "step": 7,
+     "velocity": 100
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": 20,
+   "step_extras": [],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -2933,61 +3083,6 @@
    "pitched_motion": [
     "MT"
    ],
-   "kit_design": {
-    "BD": {
-     "tone": "Tube Kick",
-     "decay": 112
-    },
-    "SD": {
-     "tone": "909 Dist. Snare",
-     "decay": 100
-    },
-    "LT": {
-     "tone": "Sat Mod Low Tom",
-     "decay": 105
-    },
-    "MT": {
-     "tone": "Prog.Trance Bass",
-     "decay": 105,
-     "reverb": 30,
-     "fx_from": {
-      "kit": 77,
-      "inst": "LT"
-     }
-    },
-    "HT": {
-     "tone": "Modular Tom",
-     "decay": 100
-    },
-    "RS": {
-     "tone": "909 Rim Shot",
-     "decay": 95
-    },
-    "HC": {
-     "tone": "Poly Clap",
-     "decay": 110
-    },
-    "CH": {
-     "tone": "909 Closed HH",
-     "decay": 60
-    },
-    "OH": {
-     "tone": "909 Open HH",
-     "decay": 95
-    },
-    "CC": {
-     "tone": "909 Crash Cymbal",
-     "decay": 140
-    },
-    "RC": {
-     "tone": "909 Ride Cymbal",
-     "decay": 125
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [],
-   "acid": "MT",
    "tune_lines": [
     "MT"
    ],
@@ -3004,44 +3099,7 @@
     -3.05,
     -2.92
    ],
-   "shuffle": 0,
-   "soften": 0.25,
-   "keep_lines": [
-    "MT"
-   ],
-   "steps": [
-    {
-     "vars": "DFGH",
-     "inst": "CH",
-     "steps": [
-      2,
-      6,
-      10,
-      14
-     ],
-     "prob": 70
-    },
-    {
-     "vars": "ABCDEFGH",
-     "inst": "MT",
-     "step": 11,
-     "velocity": 100
-    },
-    {
-     "vars": "BC",
-     "inst": "LT",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "DFGH",
-     "inst": "LT",
-     "step": 7,
-     "velocity": 100
-    }
-   ],
-   "master_prob": 20,
-   "step_extras": []
+   "shuffle": 0
   },
   {
    "index": 14,
@@ -3061,6 +3119,113 @@
    "kit_panel": 126,
    "source_kit": 60,
    "source_kit_panel": 61,
+   "kit_design": {
+    "BD": {
+     "tone": "Sat Kick",
+     "decay": 108
+    },
+    "SD": {
+     "tone": "Industrial Snare",
+     "decay": 100
+    },
+    "LT": {
+     "tone": "Sat Mod Low Tom",
+     "decay": 100
+    },
+    "MT": {
+     "tone": "Analog Tom",
+     "decay": 100
+    },
+    "HT": {
+     "tone": "Sat Mod High Tom",
+     "decay": 95
+    },
+    "RS": {
+     "tone": "MG888 MetalClap",
+     "decay": 90
+    },
+    "HC": {
+     "tone": "EDM Clap",
+     "decay": 110
+    },
+    "CH": {
+     "tone": "Comp Closed HH",
+     "decay": 58
+    },
+    "OH": {
+     "tone": "Comp Open HH",
+     "decay": 90
+    },
+    "CC": {
+     "tone": "Industrial Hit2",
+     "decay": 120
+    },
+    "RC": {
+     "tone": "909 Ride Cymbal",
+     "decay": 120
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [],
+   "acid": null,
+   "soften": 0.25,
+   "keep_lines": [],
+   "steps": [
+    {
+     "vars": "CDEFGH",
+     "inst": "RS",
+     "steps": [
+      10,
+      12,
+      14
+     ],
+     "prob": 70
+    },
+    {
+     "vars": "EFGH",
+     "inst": "CH",
+     "step": 11,
+     "velocity": 100
+    },
+    {
+     "vars": "CDEFH",
+     "inst": "RS",
+     "steps": [
+      11,
+      15
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "G",
+     "inst": "RS",
+     "step": 11,
+     "velocity": 100
+    },
+    {
+     "vars": "F",
+     "inst": "SD",
+     "step": 15,
+     "velocity": 100
+    },
+    {
+     "vars": "BCDEF",
+     "inst": "MT",
+     "step": 15,
+     "velocity": 100
+    },
+    {
+     "vars": "DEFGH",
+     "inst": "RC",
+     "step": 7,
+     "velocity": 100
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": 30,
+   "step_extras": [],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -3143,114 +3308,9 @@
    ],
    "poly_tracks": [],
    "pitched_motion": [],
-   "kit_design": {
-    "BD": {
-     "tone": "Sat Kick",
-     "decay": 108
-    },
-    "SD": {
-     "tone": "Industrial Snare",
-     "decay": 100
-    },
-    "LT": {
-     "tone": "Sat Mod Low Tom",
-     "decay": 100
-    },
-    "MT": {
-     "tone": "Analog Tom",
-     "decay": 100
-    },
-    "HT": {
-     "tone": "Sat Mod High Tom",
-     "decay": 95
-    },
-    "RS": {
-     "tone": "MG888 MetalClap",
-     "decay": 90
-    },
-    "HC": {
-     "tone": "EDM Clap",
-     "decay": 110
-    },
-    "CH": {
-     "tone": "Comp Closed HH",
-     "decay": 58
-    },
-    "OH": {
-     "tone": "Comp Open HH",
-     "decay": 90
-    },
-    "CC": {
-     "tone": "Industrial Hit2",
-     "decay": 120
-    },
-    "RC": {
-     "tone": "909 Ride Cymbal",
-     "decay": 120
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [],
-   "acid": null,
    "tune_lines": [],
    "tune_offsets": [],
-   "shuffle": 0,
-   "soften": 0.25,
-   "keep_lines": [],
-   "steps": [
-    {
-     "vars": "CDEFGH",
-     "inst": "RS",
-     "steps": [
-      10,
-      12,
-      14
-     ],
-     "prob": 70
-    },
-    {
-     "vars": "EFGH",
-     "inst": "CH",
-     "step": 11,
-     "velocity": 100
-    },
-    {
-     "vars": "CDEFH",
-     "inst": "RS",
-     "steps": [
-      11,
-      15
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "G",
-     "inst": "RS",
-     "step": 11,
-     "velocity": 100
-    },
-    {
-     "vars": "F",
-     "inst": "SD",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "BCDEF",
-     "inst": "MT",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "DEFGH",
-     "inst": "RC",
-     "step": 7,
-     "velocity": 100
-    }
-   ],
-   "master_prob": 30,
-   "step_extras": []
+   "shuffle": 0
   },
   {
    "index": 15,
@@ -3270,6 +3330,160 @@
    "kit_panel": 127,
    "source_kit": 102,
    "source_kit_panel": 103,
+   "kit_design": {
+    "BD": {
+     "tone": "909 Attack Bass",
+     "decay": 120
+    },
+    "SD": {
+     "tone": "909 Snare1",
+     "decay": 110
+    },
+    "LT": {
+     "tone": "Analog Tom",
+     "decay": 115,
+     "reverb": 30
+    },
+    "MT": {
+     "tone": "Mute Bass",
+     "decay": 100
+    },
+    "HT": {
+     "tone": "Modular Tom",
+     "decay": 110,
+     "delay": 50
+    },
+    "RS": {
+     "tone": "909 Rim Shot",
+     "decay": 100
+    },
+    "HC": {
+     "tone": "909 Hand Clap",
+     "decay": 120
+    },
+    "CH": {
+     "tone": "909 Closed HH",
+     "decay": 70
+    },
+    "OH": {
+     "tone": "909 Open HH",
+     "decay": 110
+    },
+    "CC": {
+     "tone": "909 Crash Cymbal",
+     "decay": 150
+    },
+    "RC": {
+     "tone": "909 Ride Cymbal",
+     "decay": 130
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [],
+   "acid": null,
+   "soften": 0.25,
+   "keep_lines": [],
+   "steps": [
+    {
+     "vars": "BC",
+     "inst": "CH",
+     "steps": [
+      9,
+      10
+     ],
+     "prob": 70
+    },
+    {
+     "vars": "BC",
+     "inst": "CH",
+     "steps": [
+      3,
+      15
+     ],
+     "velocity": 100
+    },
+    {
+     "vars": "ABDGH",
+     "inst": "LT",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "C",
+     "inst": "LT",
+     "step": 3,
+     "velocity": 100
+    },
+    {
+     "vars": "H",
+     "inst": "HT",
+     "step": 15,
+     "velocity": 100
+    },
+    {
+     "vars": "D",
+     "inst": "RC",
+     "step": 15,
+     "velocity": 100
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": -10,
+   "step_extras": [
+    {
+     "inst": "SD",
+     "kind": "1/2",
+     "where": [
+      "F2"
+     ],
+     "steps": 1
+    },
+    {
+     "inst": "SD",
+     "kind": "1/4",
+     "where": [
+      "F2"
+     ],
+     "steps": 1
+    },
+    {
+     "inst": "SD",
+     "kind": "prob",
+     "where": [
+      "F"
+     ],
+     "steps": 1
+    },
+    {
+     "inst": "RS",
+     "kind": "prob",
+     "where": [
+      "B",
+      "C",
+      "D"
+     ],
+     "steps": 3
+    },
+    {
+     "inst": "CH",
+     "kind": "1/4",
+     "where": [
+      "F1",
+      "F2"
+     ],
+     "steps": 8
+    },
+    {
+     "inst": "OH",
+     "kind": "prob",
+     "where": [
+      "C"
+     ],
+     "steps": 2
+    }
+   ],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -3352,164 +3566,12 @@
    ],
    "poly_tracks": [],
    "pitched_motion": [],
-   "kit_design": {
-    "BD": {
-     "tone": "909 Attack Bass",
-     "decay": 120
-    },
-    "SD": {
-     "tone": "909 Snare1",
-     "decay": 110
-    },
-    "LT": {
-     "tone": "Analog Tom",
-     "decay": 115,
-     "reverb": 30
-    },
-    "MT": {
-     "tone": "Mute Bass",
-     "decay": 100
-    },
-    "HT": {
-     "tone": "Modular Tom",
-     "decay": 110,
-     "delay": 50
-    },
-    "RS": {
-     "tone": "909 Rim Shot",
-     "decay": 100
-    },
-    "HC": {
-     "tone": "909 Hand Clap",
-     "decay": 120
-    },
-    "CH": {
-     "tone": "909 Closed HH",
-     "decay": 70
-    },
-    "OH": {
-     "tone": "909 Open HH",
-     "decay": 110
-    },
-    "CC": {
-     "tone": "909 Crash Cymbal",
-     "decay": 150
-    },
-    "RC": {
-     "tone": "909 Ride Cymbal",
-     "decay": 130
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [],
-   "acid": null,
    "tune_lines": [
     "SD",
     "CH"
    ],
    "tune_offsets": [],
-   "shuffle": 10,
-   "soften": 0.25,
-   "keep_lines": [],
-   "steps": [
-    {
-     "vars": "BC",
-     "inst": "CH",
-     "steps": [
-      9,
-      10
-     ],
-     "prob": 70
-    },
-    {
-     "vars": "BC",
-     "inst": "CH",
-     "steps": [
-      3,
-      15
-     ],
-     "velocity": 100
-    },
-    {
-     "vars": "ABDGH",
-     "inst": "LT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "C",
-     "inst": "LT",
-     "step": 3,
-     "velocity": 100
-    },
-    {
-     "vars": "H",
-     "inst": "HT",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "D",
-     "inst": "RC",
-     "step": 15,
-     "velocity": 100
-    }
-   ],
-   "master_prob": -10,
-   "step_extras": [
-    {
-     "inst": "SD",
-     "kind": "1/2",
-     "where": [
-      "F2"
-     ],
-     "steps": 1
-    },
-    {
-     "inst": "SD",
-     "kind": "1/4",
-     "where": [
-      "F2"
-     ],
-     "steps": 1
-    },
-    {
-     "inst": "SD",
-     "kind": "prob",
-     "where": [
-      "F"
-     ],
-     "steps": 1
-    },
-    {
-     "inst": "RS",
-     "kind": "prob",
-     "where": [
-      "B",
-      "C",
-      "D"
-     ],
-     "steps": 3
-    },
-    {
-     "inst": "CH",
-     "kind": "1/4",
-     "where": [
-      "F1",
-      "F2"
-     ],
-     "steps": 8
-    },
-    {
-     "inst": "OH",
-     "kind": "prob",
-     "where": [
-      "C"
-     ],
-     "steps": 2
-    }
-   ]
+   "shuffle": 10
   },
   {
    "index": 16,
@@ -3529,6 +3591,148 @@
    "kit_panel": 128,
    "source_kit": 109,
    "source_kit_panel": 110,
+   "kit_design": {
+    "BD": {
+     "tone": "808 Bass1",
+     "decay": 130
+    },
+    "SD": {
+     "tone": "808 Snare1",
+     "decay": 110
+    },
+    "LT": {
+     "tone": "808 Low Tom",
+     "decay": 130
+    },
+    "MT": {
+     "tone": "808 Mid Tom",
+     "decay": 130
+    },
+    "HT": {
+     "tone": "Kalimba Mid",
+     "decay": 140,
+     "reverb": 80,
+     "delay": 90
+    },
+    "RS": {
+     "tone": "808 Rim Shot",
+     "decay": 100
+    },
+    "HC": {
+     "tone": "808 Hand Clap",
+     "decay": 120,
+     "reverb": 50
+    },
+    "CH": {
+     "tone": "808 Closed HH",
+     "decay": 70
+    },
+    "OH": {
+     "tone": "808 Open HH",
+     "decay": 120
+    },
+    "CC": {
+     "tone": "808 Cymbal",
+     "decay": 150
+    },
+    "RC": {
+     "tone": "606 Cymbal",
+     "decay": 110
+    }
+   },
+   "ctrl": true,
+   "coarse_to_fine": [],
+   "clear_ctrl": [],
+   "acid": null,
+   "soften": 0.25,
+   "keep_lines": [],
+   "steps": [
+    {
+     "vars": "ABCDFH",
+     "inst": "OH",
+     "steps": [
+      7,
+      15
+     ],
+     "prob": 70
+    },
+    {
+     "vars": "DH",
+     "inst": "CH",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "BDFG",
+     "inst": "LT",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "H",
+     "inst": "LT",
+     "step": 15,
+     "velocity": 100
+    },
+    {
+     "vars": "BDEF",
+     "inst": "MT",
+     "step": 7,
+     "velocity": 100
+    },
+    {
+     "vars": "A",
+     "inst": "HT",
+     "step": 15,
+     "velocity": 100
+    },
+    {
+     "vars": "BEF",
+     "inst": "HT",
+     "step": 7,
+     "velocity": 100
+    }
+   ],
+   "intro": null,
+   "lead_out": null,
+   "master_prob": -20,
+   "step_extras": [
+    {
+     "inst": "BD",
+     "kind": "prob",
+     "where": [
+      "C"
+     ],
+     "steps": 1
+    },
+    {
+     "inst": "SD",
+     "kind": "1/2",
+     "where": [
+      "F2"
+     ],
+     "steps": 1
+    },
+    {
+     "inst": "SD",
+     "kind": "prob",
+     "where": [
+      "C",
+      "D",
+      "E",
+      "F"
+     ],
+     "steps": 4
+    },
+    {
+     "inst": "HT",
+     "kind": "1/2",
+     "where": [
+      "F1"
+     ],
+     "steps": 1
+    }
+   ],
    "roles": {
     "BD": "kick",
     "SD": "snare",
@@ -3611,158 +3815,20 @@
    ],
    "poly_tracks": [],
    "pitched_motion": [],
-   "kit_design": {
-    "BD": {
-     "tone": "808 Bass1",
-     "decay": 130
-    },
-    "SD": {
-     "tone": "808 Snare1",
-     "decay": 110
-    },
-    "LT": {
-     "tone": "808 Low Tom",
-     "decay": 130
-    },
-    "MT": {
-     "tone": "808 Mid Tom",
-     "decay": 130
-    },
-    "HT": {
-     "tone": "Kalimba Mid",
-     "decay": 140,
-     "reverb": 80,
-     "delay": 90
-    },
-    "RS": {
-     "tone": "808 Rim Shot",
-     "decay": 100
-    },
-    "HC": {
-     "tone": "808 Hand Clap",
-     "decay": 120,
-     "reverb": 50
-    },
-    "CH": {
-     "tone": "808 Closed HH",
-     "decay": 70
-    },
-    "OH": {
-     "tone": "808 Open HH",
-     "decay": 120
-    },
-    "CC": {
-     "tone": "808 Cymbal",
-     "decay": 150
-    },
-    "RC": {
-     "tone": "606 Cymbal",
-     "decay": 110
-    }
-   },
-   "ctrl": true,
-   "coarse_to_fine": [],
-   "clear_ctrl": [],
-   "acid": null,
    "tune_lines": [],
    "tune_offsets": [],
-   "shuffle": 0,
-   "soften": 0.25,
-   "keep_lines": [],
-   "steps": [
-    {
-     "vars": "ABCDFH",
-     "inst": "OH",
-     "steps": [
-      7,
-      15
-     ],
-     "prob": 70
-    },
-    {
-     "vars": "DH",
-     "inst": "CH",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "BDFG",
-     "inst": "LT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "H",
-     "inst": "LT",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "BDEF",
-     "inst": "MT",
-     "step": 7,
-     "velocity": 100
-    },
-    {
-     "vars": "A",
-     "inst": "HT",
-     "step": 15,
-     "velocity": 100
-    },
-    {
-     "vars": "BEF",
-     "inst": "HT",
-     "step": 7,
-     "velocity": 100
-    }
-   ],
-   "master_prob": -20,
-   "step_extras": [
-    {
-     "inst": "BD",
-     "kind": "prob",
-     "where": [
-      "C"
-     ],
-     "steps": 1
-    },
-    {
-     "inst": "SD",
-     "kind": "1/2",
-     "where": [
-      "F2"
-     ],
-     "steps": 1
-    },
-    {
-     "inst": "SD",
-     "kind": "prob",
-     "where": [
-      "C",
-      "D",
-      "E",
-      "F"
-     ],
-     "steps": 4
-    },
-    {
-     "inst": "HT",
-     "kind": "1/2",
-     "where": [
-      "F1"
-     ],
-     "steps": 1
-    }
-   ]
+   "shuffle": 0
   }
  ],
  "done": {
-  "owned": "8-03",
-  "kits": [
-   115
+  "owned": "8-08",
+  "kits": [],
+  "patterns": [
+   "8-08"
   ],
-  "patterns": [],
   "failed": null,
-  "skipped": []
+  "skipped": [
+   "kit 120"
+  ]
  }
 }
