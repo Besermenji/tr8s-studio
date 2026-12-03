@@ -1696,7 +1696,7 @@
    "bpm": 140,
    "role": "Mood lift: trap acid",
    "energy": 0.6,
-   "notes": "Half-time trap: snare on beat 3 with a soft clap under it. A is hats only, no kick; H leads out into 8-09 with the kick back.",
+   "notes": "Half-time trap: snare on beat 3 with a soft clap under it. A is hats only, no kick; the D break has a Hey on the snare; H leads out into 8-09 with the kick back.",
    "kit": 119,
    "kit_panel": 120,
    "source_kit": 94,
@@ -1807,6 +1807,7 @@
     },
     "D": {
      "SD": "........x.......",
+     "MT": "........o.......",
      "HC": "........o.......",
      "CH": "x.x.x.x.x.x.x.x."
     },
@@ -1850,6 +1851,7 @@
     "BD",
     "SD",
     "LT",
+    "MT",
     "HC",
     "CH"
    ],
@@ -1898,7 +1900,7 @@
     {
      "variation": "D",
      "role": "break (no kick)",
-     "hits": 10
+     "hits": 11
     },
     {
      "variation": "E",
@@ -3820,13 +3822,13 @@
  ],
  "done": {
   "owned": "8-08",
-  "kits": [
-   120
-  ],
+  "kits": [],
   "patterns": [
    "8-08"
   ],
   "failed": null,
-  "skipped": []
+  "skipped": [
+   "kit 120"
+  ]
  }
 }

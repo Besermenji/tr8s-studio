@@ -963,7 +963,7 @@ def test_the_shipped_trap_acid_slot_builds_offline(scratch):
     spec = {**spec, "slots": [slot]}
     (e,) = rework.plan(spec, d)
     assert [(r["variation"], r["role"], r["hits"]) for r in e["route"]] == [
-        ("A", "intro", 8), ("B", "main", 16), ("C", "main", 24), ("D", "break (no kick)", 10),
+        ("A", "intro", 8), ("B", "main", 16), ("C", "main", 24), ("D", "break (no kick)", 11),
         ("E", "drop", 26), ("F", "peak", 28), ("G", "peak", 30), ("H", "lead-out", 14)]
     assert (e["intro"], e["lead_out"]) == ("A", "H")
     assert e["roles"] == {**rework.DEFAULT_ROLE, "LT": "acid"}
@@ -978,6 +978,10 @@ def test_the_shipped_trap_acid_slot_builds_offline(scratch):
     assert all(p.get_steps(v, "BD")[8] == "." for v in "ABCDEFGH")      # no kick on beat 3
     assert p.get_steps("A", "BD") == "." * 16                           # the intro has no kick
     assert [i for i in TRACKS if p.get_steps("A", i) != "." * 16] == ["CH"]           # hats only
+    assert p.get_steps("D", "MT") == "........o......."                 # one shout, on the backbeat
+    assert p.get_step("D", "MT", 8)["velocity"] == 55                   # not stacked on the snare at 100
+    assert all(p.get_steps(b, i) == "." * 16 for b in range(10) for i in ("MT", "HT", "RC")
+               if (b, i) != (3, "MT"))                                   # no other shout anywhere
     triplets = {"A": [15], "B": [7, 15], "C": [7, 15, 16], "D": [7, 15],
                 "E": [7, 15, 16], "F": [7, 8, 15, 16], "G": [7, 8, 15, 16], "H": [15]}
     for v, want in triplets.items():                                   # 1/3 ratchets on the hats
