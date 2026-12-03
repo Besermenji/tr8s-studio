@@ -22,7 +22,8 @@ from ..history import HISTORY
 from ..midi_backends import TransportError
 from ..synth import minitone as mt
 from ..synth.port import Fm1Error
-from ._core import DEFAULT_KEYS, DEFAULT_LINE, ToolError, _library_dir, _slot, fm1, opt, tool
+from ._core import (DEFAULT_KEYS, DEFAULT_LINE, ToolError, _music_dir, _slot, _writing, fm1,
+                    opt, tool)
 from ._core import device as _device_helper
 from .kit import kit_auto_build
 from .pattern import pattern_set_header
@@ -71,7 +72,8 @@ def _params() -> dict:
     return {
         "name": {"type": "string",
                  "description": "the set's name: lowercase letters, digits and -. Files go to "
-                                "library/sets/NAME.json and NAME.md"},
+                                "sets/NAME.json and NAME.md under $TR8S_SETS (default: the "
+                                "repo's library/)"},
         "tracks": {"type": "array", "items": json.loads(json.dumps(_TRACK)), "minItems": 1,
                    "description": "the playing order"},
         "start_slot": opt({"type": ["integer", "string"],
@@ -219,7 +221,7 @@ def _writes(plan: list) -> list:
 
 
 def _files(name: str) -> dict:
-    d = _library_dir() / "sets"
+    d = _music_dir() / "sets"
     return {"inputs": str(d / f"{name}.json"), "cue_sheet": str(d / f"{name}.md")}
 
 
@@ -265,7 +267,8 @@ def _state(stage: str, t: dict, kits_done: list = (), saved: str | None = None) 
 @tool("set.build",
       "Build a set: write each track's TR-8S pattern (and kit, if it names one), write and SAVE "
       "each synth track's FM-1 project (its song too, with `arrange`), and save the cue sheet to "
-      "library/sets/NAME.md with the inputs in NAME.json. A save stops the FM-1's transport and "
+      "sets/NAME.md under $TR8S_SETS (default: the repo's library/) with the inputs in "
+      "NAME.json. A save stops the FM-1's transport and "
       "overwrites the project; the TR-8S side can be undone with history.undo (the result says "
       "how many steps). Stops at the first failure and says what was done. At most four synth "
       "tracks. Only on the user's request, after showing set.plan.",
@@ -284,10 +287,9 @@ def set_build(name, tracks, start_slot=None):
         except Fm1Error as e:
             raise ToolError(f"the FM-1 is not reachable, nothing was written: {e}") from None
 
-    d = _library_dir() / "sets"
-    d.mkdir(parents=True, exist_ok=True)
+    d = _music_dir() / "sets"
     files = _files(name)
-    with open(files["inputs"], "w") as f:
+    with _writing(d), open(files["inputs"], "w") as f:
         f.write(json.dumps({"name": name, "tracks": p["tracks"]}, indent=2) + "\n")
     written = [files["inputs"]]
 

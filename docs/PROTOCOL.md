@@ -465,9 +465,8 @@ fits the Reference Manual's list order (p.34): `0` THRU, `1` HPF, `2` LPF, `3` L
 - The blank DEFAULT kit holds `12` with all parameters zero and sounds clean, which this order doesn't explain.
 
 The parameter bytes (`+5..+22`) are not mapped, and `+23..+31` are always zero.
-[V] Copying a whole block from factory kit 77 "EXPCID" (its LT, type `10`) onto the acid
-voice of six set kits gave a drive the user kept. `rework` does this with a kit design's
-`fx_from`.
+[V] Copying a whole block from factory kit 77 "EXPCID" (its LT, type `10`) onto another
+kit's instrument carries the drive over. `rework` does this with a kit design's `fx_from`.
 
 ## Kit record: the unidentified bytes, swept
 

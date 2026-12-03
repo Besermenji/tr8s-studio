@@ -3,7 +3,7 @@
 Drives a Roland TR-8S over USB: a reverse-engineered SysEx layer that reads and
 writes patterns and kits, a web studio that mirrors the machine, an LLM tool
 surface, and the tooling for a live rig with an FM-1 running X0X. Python
-package in `src/tr8s`, tests in `tests`, set specs and cue sheets in `library`,
+package in `src/tr8s`, tests in `tests`, generated demo tracks in `library`,
 notes and protocol docs in `docs`.
 
 ## Checks
@@ -11,6 +11,12 @@ notes and protocol docs in `docs`.
 - `.venv/bin/python -m pytest tests/`: the only check. The hardware is faked
   in tests (`tests/fake.py`), so the suite runs without a machine.
 - There is no linter, formatter, pre-commit or CI.
+
+## Music
+
+Sets, cue sheets and music issues live in a private repo and are never committed
+or described here: not in files, commits, issues or PRs. `TR8S_SETS` points the
+tools at that repo (`library/README.md`). Test fixtures use made-up sets.
 
 ## Hardware
 

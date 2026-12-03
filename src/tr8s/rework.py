@@ -1,8 +1,8 @@
 """
 A set reworked from the machine's own patterns and kits. See docs/PERFORMANCE.md.
 
-A spec (library/sets/NAME.json) lists 16 slots, each naming an onboard SOURCE pattern, the
-set's tempo and a role. Building one slot:
+A spec (a NAME.json, kept in $TR8S_SETS/sets; default library/sets) lists 16 slots, each
+naming an onboard SOURCE pattern, the set's tempo and a role. Building one slot:
 
   * the source pattern's blob is copied whole -- every byte this project has not decoded yet
     (sub-steps, flams, probability, per-track and per-variation last step, the fill-ins,
@@ -35,7 +35,7 @@ variations B and D, but reads like the instrument: use one key per variation, or
 cannot be mistaken. There is no key for the two fill-in blocks: fills are never written.
 
     "beat": {"A": {"BD": "x...............", "CH": "x.x.x.x.x.x.x.x."},
-             "B": {"BD": "x......x..x.....", "SD": "........x......."}}
+             "B": {"BD": "x...x...x...x...", "SD": "....x.......x..."}}
 
 `line` is optional, needs a `beat`, and writes one pitched line (an 808) as Fine Tune
 motion on the slot's `acid` instrument (`melody.write`): 16 notes or rests per key. The beat
@@ -43,7 +43,7 @@ gives that instrument no string in a variation the line names. `velocity` is 100
 default) or 55, the two levels `melody.write` has in that range; any other value is refused.
 For an exact velocity, use a `steps` entry.
 
-    "line": {"inst": "LT", "notes": {"F": "F1 . . . . . . F1 . . G#1 . . . . ."}}
+    "line": {"inst": "MT", "notes": {"F": "F1 . . . F1 . . . . G#1 . . . . . ."}}
 
 The notes are pitched against the measured root of that instrument's tone
 (spec["fm1"]["roots"]): no root is guessed. A note beyond Fine Tune's reach (about 5.2

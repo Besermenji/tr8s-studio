@@ -876,7 +876,7 @@ the first doubt instead of saving 128 bad files.
 
 PROTOCOL.md said a step's bytes `+1..+3` are always zero. They were zero in every
 pattern this project generated, so nobody looked at the factory ones: 1,067 factory
-steps carry non-zero `+1`/`+2`, and 12 of the 16 patterns in the poly-acid set do.
+steps carry non-zero `+1`/`+2`.
 
 Decoding them took five panel edits and five reads (2026-11-14, docs/PROTOCOL.md §2,
 "Step bytes"). Two things made it slower than it needed to be:
@@ -918,18 +918,18 @@ other way round:
 - **`--steps-only` puts the spec's step settings and Master Probability on the pattern the
   machine holds now.**
 
-A read-and-compare first is cheap. It found five kits whose OH byte `+5` differed from the
-design, and those kits got only their RS record. And one change, then listen: the player
-judges a voice heard on its own, not a kit changed all at once.
+A read-and-compare first is cheap: it shows which bytes of a kit differ from its design
+before anything overwrites them. And one change, then listen: the player judges a voice
+heard on its own, not a kit changed all at once.
 
 
 ## "Not in the kit" rested on one save, and the kits paid for it
 
-The CTRL knobs did nothing on all 16 set kits. The docs said the CTRL
+The CTRL knobs did nothing on any kit built from the blank one. The docs said the CTRL
 assignment was not in the kit blob, because saving a kit after changing it once
 "altered nothing", so nobody looked there. It is in the kit header: `+284` is
 `KIT: CTRL Sel` and `+285..+295` the per-instrument assignment. The blank
-DEFAULT kit, which the set kits were built from, has Sel = OFF; every factory
+DEFAULT kit, which those kits were built from, has Sel = OFF; every factory
 kit has User.
 
 What found it was a diff of what was already on disk: twelve header bytes that

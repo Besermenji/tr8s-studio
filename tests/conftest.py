@@ -15,6 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 # them through an explicit path and is skipped when they are absent.
 _TMP = Path(tempfile.mkdtemp(prefix="tr8s-tests-"))
 os.environ["TR8S_DATA"] = str(_TMP)
+# a developer's own set directory must not decide a test, nor be written by one
+os.environ.pop("TR8S_SETS", None)
 
 # A fixed tone catalogue, so anything that chooses sounds by measurement
 # chooses from the same set on every machine. Without it kit.auto_build either

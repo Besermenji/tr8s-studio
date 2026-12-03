@@ -13,6 +13,9 @@ macOS; $TR8S_MIDI_BACKEND=rawmidi|rtmidi overrides that.
 The MIDI port can be overridden with $TR8S_PORT: a rawmidi node path
 (/dev/snd/midiCxDy) on Linux, a CoreMIDI port name ("TR-8S") on macOS.
 Otherwise the TR-8S is discovered automatically.
+
+$TR8S_SETS says where sets, synth exports and saved tracks are written
+(default: the repo's library/; see library/README.md).
 """
 
 from __future__ import annotations

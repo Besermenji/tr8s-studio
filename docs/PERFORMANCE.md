@@ -1,8 +1,8 @@
 # Playing a set on the TR-8S
 
 How to play a set from this machine alone, no laptop: the panel moves, what each one does to a
-room, and what to do in each part of a set. The cue sheet for a set (`library/sets/NAME.md`)
-says *what* to play when; this says *how*.
+room, and what to do in each part of a set. The cue sheet for a set (`sets/NAME.md` under
+`$TR8S_SETS`, default `library/`) says *what* to play when; this says *how*.
 
 Every panel move here is from Roland's TR-8S Owner's Manual (2018) or the Reference Manual,
 and the page is given. A move marked **[check]** is in the manual but its exact behaviour
@@ -11,14 +11,15 @@ before relying on it.
 
 ## The set on the machine
 
-- **Bank 8 is the set.** Hold `PTN SELECT`, press pad `8`, release; pads 1-16 are now the 16
-  patterns in order (manual p.9).
+- **Keep a set on one bank.** Hold `PTN SELECT`, press the bank's pad, release; pads 1-16 are
+  now its 16 patterns in order (manual p.9).
 - **Each pattern brings its own kit and tempo** when `UTILITY → GENERAL` has `KitSel = PTN`
   and `TempoSrc = PTN`. Otherwise the panel's kit and tempo win and the stored ones are ignored
   (docs/PROTOCOL.md, "PTN vs SYSTEM").
-- **Fader colours mean the same thing in every kit:** red kick, orange snare/clap, yellow acid,
-  the two greens the odd-cycle voices, light blue a tom or perc voice, blue closed hat, dark
-  blue open hat, purple cymbals, pink rim, light pink effects. Reach for a colour, not a name.
+- **Fader colours mean the same thing in every kit `tr8s rework` builds:** red kick, orange
+  snare/clap, yellow acid, the two greens the odd-cycle voices, light blue a tom or perc voice,
+  blue closed hat, dark blue open hat, purple cymbals, pink rim, light pink effects. Reach for a
+  colour, not a name.
 
 ## Moving between patterns
 
@@ -154,22 +155,20 @@ docs/FM1-PROTOCOL.md).
 
 - **One bass and one line at a time.** Where the yellow fader plays, the FM-1 has no bass
   and no melody. The FM-1 takes the melody only where the TR-8S has none.
-- **Light parts are the TR-8S alone** (8-01, 8-08, 8-12, and the outro after its intro). Let
-  the space be space.
+- **Light parts are the TR-8S alone.** Let the space be space.
 - **The FM-1's volume knob is its fader.** EXT IN level is set once, in the setup. Pull the
   FM-1 down with the knob when a part gets in the way, rather than muting it mid-phrase.
 - **Bring a part in on a 1,** with the FM-1's filter (cutoff) mostly shut, and open it over
   8 bars. Take it out on a 1 too, or at the end of a phrase.
-- **The acid's cutoff knob is the squelch,** as MT's CTRL is on the TR-8S. Ride resonance
-  and cutoff together on the peaks.
+- **The acid's cutoff knob is the squelch,** as the yellow fader's CTRL is on the TR-8S. Ride
+  resonance and cutoff together on the peaks.
 - **Dub throws on the FM-1's own delay** (CC 94): whether the TR-8S's delay and reverb reach
   EXT IN is **[check]**.
 - **Mutes [check]:** the exact presses on the FM-1 panel to mute and unmute a track while it
   plays.
-- **Loading the next project** happens in a pattern where every FM-1 track is muted (8-05,
-  8-08, 8-12): volume down, load, mute every track, volume back up. **[check]** that a load
-  keeps the loop running on the grid; if it stops the FM-1, the restart is PLAY on a
-  downbeat (also **[check]**).
+- **Loading the next project** happens in a pattern where every FM-1 track is muted: volume
+  down, load, mute every track, volume back up. **[check]** that a load keeps the loop running
+  on the grid; if it stops the FM-1, the restart is PLAY on a downbeat (also **[check]**).
 - **The kick and the FM-1 bass:** the bass sits on the offbeats; the kit's sidechain on EXT IN
   (from BD) ducks the rest. Duck in one place only, not in the FM-1 as well.
 - **Rescue:** the FM-1 off the grid or too loud: volume down first, then mute every track,

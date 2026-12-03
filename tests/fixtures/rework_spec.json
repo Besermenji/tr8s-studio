@@ -1,0 +1,27 @@
+{
+  "name": "fixture",
+  "slots": [
+    {"slot": "2-01", "source": "3-01", "bpm": 120, "label": "COPY", "role": "a copied slot"},
+    {"slot": "2-02", "source": "3-02", "bpm": 122, "label": "SCRATCH", "role": "a slot written from scratch",
+     "acid": "MT", "intro": "A", "lead_out": "D",
+     "beat": {"A": {"RS": "x...x...x...x..."},
+              "B": {"BD": "x...x...x...x...", "CH": "..x...x...x...x."},
+              "C": {"CH": "x.x.x.x.x.x.x.x."},
+              "D": {"BD": "x.......x.......", "CH": "..x.......x....."}},
+     "line": {"inst": "MT", "notes": {"B": "G1 . . . G1 . . . A#1 . . . G1 . . .",
+                                      "D": "G1 . . . . . . . G1 . . . . . . ."}},
+     "steps": [{"vars": "B", "inst": "CH", "step": 15, "sub": "1/2"}],
+     "kit": {"MT": {"tone": "Test Bass"}},
+     "fm1": {"project": "A", "plays": {"A": [], "B": [], "C": [], "D": []}, "load": "B"}}
+  ],
+  "fm1": {
+    "roots": {"Test Bass": {"pc": "G", "note": "G1", "cents": 0, "clear": true}},
+    "measure": [{"slot": "2-02", "inst": "MT"}],
+    "projects": {
+      "A": {"name": "ONE", "key_from": "Test Bass", "mode": "minor", "seed": 1,
+            "parts": {"1": {"shape": "bass", "engine": "DUALVCO", "register": "low", "rhythm": [4, 2]}}},
+      "B": {"name": "TWO", "key_from": "Test Bass", "mode": "minor", "seed": 2,
+            "parts": {"2": {"shape": "stab", "engine": "FMTONE", "register": "mid"}}}
+    }
+  }
+}

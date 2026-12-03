@@ -18,3 +18,7 @@ tones.json
 *.log
 .claude/
 fm1-spike.jsonl
+
+# the player's own sets and synth exports (TR8S_SETS moves them out of the repo)
+library/sets/
+library/synth/

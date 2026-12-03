@@ -34,8 +34,8 @@ def fm1(monkeypatch):
 @pytest.fixture
 def library(tmp_path, monkeypatch):
     """A throwaway library directory: nothing here may write into the repo's."""
-    monkeypatch.setattr("tr8s.tools.synth._library_dir", lambda: tmp_path)
     monkeypatch.setattr("tr8s.tools.library._library_dir", lambda: tmp_path)
+    monkeypatch.setenv("TR8S_SETS", str(tmp_path))
     return tmp_path
 
 
@@ -605,3 +605,70 @@ def test_overrides_carry_a_register_and_a_rhythm():
     assert [i for i, s in enumerate(parts[1].steps) if s.sounding] == [2, 6, 10, 14]
     with pytest.raises(ToolError, match="rhythm"):
         build(None, "A minor", None, 3, 16, {"1": {"shape": "bass", "engine": "DUALVCO", "rhythm": 4}})
+
+
+def test_saved_tracks_go_to_tr8s_sets_and_are_listed_with_the_repos(wired, monkeypatch, tmp_path):
+    repo, mine = tmp_path / "repo", tmp_path / "mine"
+    repo.mkdir()
+    shipped = json.dumps({"name": "SHIPPED", "variations": {}})
+    (repo / "demo.json").write_text(shipped)
+    monkeypatch.setattr("tr8s.tools.library._library_dir", lambda: repo)
+    monkeypatch.setenv("TR8S_SETS", str(mine))
+    save = {"slot": 0, "name": "own", "style": "techno", "key": "C minor"}
+    assert tools.call("library.save", save)["path"] == str(mine / "own.json")
+    listed = tools.call("library.list", {})
+    assert [t["name"] for t in listed["tracks"]] == ["demo", "own"] and listed["saves_to"] == str(mine)
+    assert tools.call("library.load", {"name": "own", "slot": 5})
+    with pytest.raises(ToolError, match="exists"):                      # the repo's name is taken too
+        tools.call("library.save", {**save, "name": "demo"})
+    tools.call("library.save", {**save, "name": "demo", "overwrite": True})
+    assert (repo / "demo.json").read_text() == shipped                  # never written once the setting is on
+    assert [t["name"] for t in tools.call("library.list", {})["tracks"]] == ["demo", "own"]
+    demo = tools.call("library.list", {})["tracks"][0]
+    assert demo["title"] != "SHIPPED" and demo["path"] == str(mine / "demo.json")
+    with pytest.raises(ToolError, match="have demo, own"):
+        tools.call("library.load", {"name": "nope", "slot": 5})
+
+
+def test_a_file_that_is_not_a_track_does_not_hide_the_others(wired, library):
+    (library / "index.json").write_text("[]")
+    (library / "broken.json").write_text("{")
+    tools.call("library.save", {"slot": 0, "name": "good", "style": "dub", "key": "D minor"})
+    listed = {t["name"]: t for t in tools.call("library.list", {})["tracks"]}
+    assert "not a track" in listed["index"]["error"] and "cannot read" in listed["broken"]["error"]
+    assert "error" not in listed["good"]
+    for name, why in (("index", "not a track"), ("broken", "cannot read")):
+        with pytest.raises(ToolError, match=why):
+            tools.call("library.load", {"name": name, "slot": 5})
+    assert wired[1].sent == []
+
+
+def test_a_track_file_named_with_capitals_loads_and_keeps_its_name(wired, library):
+    tools.call("library.save", {"slot": 0, "name": "plain", "style": "techno", "key": "C minor"})
+    (library / "plain.json").rename(library / "MyTrack.json")
+    assert [t["name"] for t in tools.call("library.list", {})["tracks"]] == ["MyTrack"]
+    assert tools.call("library.load", {"name": "MyTrack", "slot": 5})
+    with pytest.raises(ToolError, match="exists"):
+        tools.call("library.save", {"slot": 0, "name": "mytrack", "style": "techno", "key": "C minor"})
+
+
+@pytest.mark.parametrize("value", ["my-music", "./sets", "~no-such-user-here/x"])
+def test_a_relative_tr8s_sets_is_refused(monkeypatch, value):
+    monkeypatch.setenv("TR8S_SETS", value)
+    for name, args in (("library.list", {}), ("synth.export", {"name": "x", "style": "dub"}),
+                       ("set.plan", {"name": "x", "start_slot": "1-01", "tracks": [{"style": "dub", "seed": 1}]})):
+        with pytest.raises(ToolError, match="not an absolute path"):
+            tools.call(name, args)
+
+
+def test_a_tr8s_sets_that_cannot_be_written_says_so(wired, monkeypatch, tmp_path):
+    blocker = tmp_path / "afile"
+    blocker.write_text("")
+    monkeypatch.setenv("TR8S_SETS", str(blocker))
+    for name, args in (("synth.export", {"name": "x", "style": "dub"}),
+                       ("library.save", {"slot": 0, "name": "x", "style": "dub", "key": "D minor"}),
+                       ("set.build", {"name": "x", "start_slot": "1-01",
+                                      "tracks": [{"style": "dub", "seed": 1, "synth": False}]})):
+        with pytest.raises(ToolError, match="cannot write in .*TR8S_SETS"):
+            tools.call(name, args)
+    assert wired[1].sent == []                                          # refused before a write

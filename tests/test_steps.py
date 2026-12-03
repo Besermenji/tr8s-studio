@@ -124,8 +124,8 @@ def _survey(tmp_path, steps):
         p.set_steps(v, "RS", "x..x..x..x..x..x")
     p.kit = 64
     (tmp_path / "pattern_064.bin").write_bytes(p.to_bytes())
-    spec = {"name": "t", "slots": [{"slot": "8-16", "source": "5-01", "bpm": 138,
-                                    "label": "OUTRO", "steps": steps}]}
+    spec = {"name": "t", "slots": [{"slot": "8-16", "source": "5-01", "bpm": 126,
+                                    "label": "LAST", "steps": steps}]}
     return spec
 
 
