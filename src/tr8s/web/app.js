@@ -286,12 +286,10 @@ function moveControl(inst, param, value) {
     const lit = strip.querySelector(".fader .lit-strip");
     if (cap) cap.style.bottom = `${2 + (value / 127) * 20}px`;
     if (lit) lit.style.height = `${4 + (value / 127) * 82}%`;
-    const tip = `level ${value} — the physical fader owns this`;
     if (fader) {
-      fader.title = tip;
-      fader.setAttribute("aria-label", `${inst} ${tip}`);
+      fader.dataset.hint = `level ${value} — the physical fader owns this`;
+      fader.setAttribute("aria-valuenow", String(value));
     }
-    if (cap) cap.title = tip;
     return;
   }
   const idx = { tune: 0, decay: 1, ctrl: 2 }[param];
@@ -560,12 +558,13 @@ function renderStrips() {
     lit.className = "lit-strip";
     lit.style.height = `${4 + (lvl / 255) * 82}%`;
     cap.style.bottom = `${2 + (lvl / 255) * 20}px`;
-    const faderTip = `level ${lvl} — the physical fader owns this`;
-    fader.title = faderTip;
-    fader.dataset.hint = "the physical fader owns this";
-    fader.setAttribute("aria-readonly", "true");
-    fader.setAttribute("aria-label", `${inst} ${faderTip}`);
-    cap.title = faderTip;
+    const midiLvl = Math.floor(lvl / 2);
+    fader.dataset.hint = `level ${midiLvl} — the physical fader owns this`;
+    fader.setAttribute("role", "meter");
+    fader.setAttribute("aria-valuemin", "0");
+    fader.setAttribute("aria-valuemax", "127");
+    fader.setAttribute("aria-valuenow", String(midiLvl));
+    fader.setAttribute("aria-label", `${inst} level — the physical fader owns this`);
     fader.appendChild(track); fader.appendChild(lit); fader.appendChild(cap);
     strip.appendChild(fader);
 
@@ -834,7 +833,7 @@ $("pk-list").addEventListener("click", async (e) => {
 
 $("strips").addEventListener("click", (e) => {
   const fader = e.target.closest(".fader");
-  if (fader) {
+  if (fader && !armed) {
     fader.classList.add("hint-open");
     clearTimeout(fader._hintTimer);
     fader._hintTimer = setTimeout(() => fader.classList.remove("hint-open"), 1800);
