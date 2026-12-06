@@ -300,7 +300,8 @@ def merge_design(defaults: dict, own: dict) -> dict:
 
 def fx_opt_outs(design, defaults) -> list:
     """The instruments whose own `"fx": "THRU"` only switches a default INST FX off. It reaches
-    new kits, like the default it replaces, and sets nothing on the kit the machine holds."""
+    new kits, like the default it replaces, and sets nothing on the kit the machine holds. An
+    `fx_from` is never one, whatever its donor holds: it names a block to set."""
     if all((defaults or {}).get(key) is None for key in ("fx", "fx_from")):
         return []
     return [i for i, v in (design or {}).items() if v.get("fx") == "THRU"]
@@ -688,9 +689,11 @@ def writes(entries: list, kits_only: bool = False, steps_only: bool = False,
         fx = "".join(f", {i} INST FX {x['fx'] + ' ' if x['fx'] else ''}from kit "
                      f"{x['from']['kit']}/{x['from']['inst']}"
                      for i, x in donors.items() if x["from"] and (x["own"] or fresh_kits))
-        if not fresh_kits and any(not x["own"] for i, x in donors.items()
-                                  if i not in e.get("fx_off", ())):
-            fx += ", the default INST FX is not set (only --fresh-kits sets it)"
+        if not fresh_kits:
+            off = e.get("fx_off", ())
+            fx += "".join(f", {i} INST FX THRU is not set (only --fresh-kits sets it)" for i in off)
+            if any(not x["own"] for i, x in donors.items() if i not in off):
+                fx += ", the default INST FX is not set (only --fresh-kits sets it)"
         w.append(f"kit {e['kit_panel']}: {what}; named {e['name']!r}, colours by role{ctrl}{fx}")
     if kits_only:
         return w + ["no pattern content is written (--kits-only)"]
@@ -1113,7 +1116,8 @@ def design_kits(spec: dict, entries: list, survey_dir, fresh_kits: bool = False)
     """
     Every slot's new kit, built offline: index -> (Kit, notes). {} when no slot designs one.
     Each design's `fx` is resolved to a donor here, or refused, and every INST FX donor is kept
-    on its entry as `fx_donors` for the preview, replacing what an earlier call left there.
+    on its entry as `fx_donors` for the preview, replacing what an earlier call left there; a
+    call that is refused leaves none on any entry.
     Without `fresh_kits` an INST FX that comes from `kit_defaults` alone is not looked up, nor
     is a THRU that only switches a default off: `patch_kit` writes neither, so one nothing can
     give does not stop that build. `plan` needs no donor: the cue sheet, the FM-1 and `roots`
@@ -1141,6 +1145,7 @@ def design_kits(spec: dict, entries: list, survey_dir, fresh_kits: bool = False)
     own_kits = {e["kit_panel"] for e in entries}
     fx_rows = None
     out = {}
+    found = {}                                          # index -> fx_donors, until none is refused
     for e in entries:
         if not e.get("kit_design"):
             continue
@@ -1152,7 +1157,7 @@ def design_kits(spec: dict, entries: list, survey_dir, fresh_kits: bool = False)
                 continue
             own = sets_own_fx(e["kit_design"], inst, e.get("fx_off", ()))
             if not (own or fresh_kits):
-                e.setdefault("fx_donors", {})[inst] = {"fx": name, "own": False, "from": None}
+                found.setdefault(e["index"], {})[inst] = {"fx": name, "own": False, "from": None}
                 continue
             if name is not None:
                 if fx_rows is None:
@@ -1161,10 +1166,13 @@ def design_kits(spec: dict, entries: list, survey_dir, fresh_kits: bool = False)
                                  third_party=v.get("fx_third_party", False),
                                  where=f"{e['panel']}: kit {inst}")
             out[e["index"]][1].append(apply_fx_from(out[e["index"]][0], inst, src, d, e["name"]))
-            e.setdefault("fx_donors", {})[inst] = {"fx": name, "own": own, "from": src}
+            found.setdefault(e["index"], {})[inst] = {"fx": name, "own": own, "from": src}
         if e.get("ctrl"):
             k, notes = out[e["index"]]
             notes.extend(apply_ctrl(k, e["roles"], tones, e["name"]))
+    for e in entries:
+        if e["index"] in found:
+            e["fx_donors"] = found[e["index"]]
     return out
 
 

@@ -1170,7 +1170,8 @@ def test_a_thru_over_a_default_switches_it_off_and_never_undoes_a_panel_edit(sur
 
     designed = rework.design_kits(spec, entries, d)
     kept = "\n".join(rework.writes(entries))
-    assert "INST FX" not in kept                       # nothing to set, and no default left out
+    assert "HT INST FX THRU is not set (only --fresh-kits sets it)" in kept
+    assert "HT INST FX THRU from kit" not in kept and "the default INST FX" not in kept
     current = designed[e["index"]][0].copy()
     current.set_inst_fx("HT", _fx_block(10, 7))                          # set on the panel
     d_, t = make_device(patterns={64: src, 127: load_fixture_pattern()},
@@ -1179,6 +1180,36 @@ def test_a_thru_over_a_default_switches_it_off_and_never_undoes_a_panel_edit(sur
                         log=lambda *a: None, kits_only=True)
     assert done["failed"] is None
     assert Kit.from_bytes(t.slots["kit"][127]).inst_fx("HT") == _fx_block(10, 7)
+
+
+def test_an_fx_from_a_thru_block_over_a_default_is_set_on_the_machines_kit(survey):
+    d, spec, _ = survey
+    _designable(d, spec, {"HT": {"tone": "909 Bass1", "fx_from": {"kit": 30, "inst": "SD"}}})
+    spec["kit_defaults"] = {"fx": "CRUSHER"}
+    _fx_donor(d, 30, {"LT": _fx_block(12, 5)})                           # its SD is THRU
+    entries = rework.plan(spec, d)
+    (e,) = entries
+    designed, _ = rework.design_kits(spec, entries, d)[e["index"]]
+    assert "HT INST FX from kit 30/SD" in "\n".join(rework.writes(entries))
+    current = designed.copy()
+    current.set_inst_fx("HT", _fx_block(10, 7))                          # set on the panel
+    k, what = rework.patch_kit(current, designed, e["kit_design"], fx_off=e["fx_off"])
+    assert k.inst_fx("HT") == bytes(32) and "HT INST FX" in what
+
+
+def test_a_refused_design_leaves_no_inst_fx_donor_on_any_entry(survey):
+    d, spec, _ = survey
+    _designable(d, spec, {"HT": {"tone": "909 Bass1", "fx": "CRUSHER"}})
+    _fx_donor(d, 30, {"LT": _fx_block(12, 5)})
+    entries = rework.plan(spec, d)
+    (e,) = entries
+    rework.design_kits(spec, entries, d)
+    assert e["fx_donors"]
+    bad = dict(e, index=e["index"] + 1,                                  # a second slot, refused
+               kit_design={"HT": {"tone": "909 Bass1", "fx_from": {"kit": 5, "inst": "LT"}}})
+    with pytest.raises(rework.ReworkError, match="no survey read of kit 5"):
+        rework.design_kits(spec, [e, bad], d)
+    assert "fx_donors" not in e and "fx_donors" not in bad
 
 
 def test_a_thru_with_no_default_is_set_on_the_machines_kit(survey):
