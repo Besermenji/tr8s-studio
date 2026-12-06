@@ -478,7 +478,11 @@ one naming a kit of the set copies the survey's read of that kit, from before th
 An instrument's own `fx` or `fx_from` is also set on the kit the machine already holds. One in
 `kit_defaults` only reaches kits built new (`--fresh-kits`), so it never undoes a panel edit;
 without `--fresh-kits` no donor is looked up for it. A null INST FX key is the same as one left
-out, so it does not remove a default: `"fx": "THRU"` switches one off for an instrument.
+out, so it does not remove a default: `"fx": "THRU"` switches one off for an instrument. Over a
+default, that THRU also only reaches new kits, so the machine's block stays, and the preview says
+it is not set; with no default it is the instrument's own `fx` like any other. An `fx_from` naming
+a THRU block is always the instrument's own: use it to switch the INST FX off on the machine's kit
+over a default.
 
 ## Kit record: the unidentified bytes, swept
 

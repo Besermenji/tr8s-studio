@@ -1121,7 +1121,7 @@ def test_a_default_inst_fx_reaches_new_kits_but_never_undoes_a_panel_edit(survey
     _fx_donor(d, 31, {"LT": _fx_block(1, 2)})
     entries = rework.plan(spec, d)
     (e,) = entries
-    designed, _ = rework.design_kits(spec, entries, d)[e["index"]]
+    designed, _ = rework.design_kits(spec, entries, d, fresh_kits=True)[e["index"]]
     assert designed.inst_fx("HT") == _fx_block(12, 5)                    # a new kit takes it
     assert designed.inst_fx("CH") == _fx_block(1, 2)                     # its own replaces it
     current = designed.copy()
@@ -1133,11 +1133,11 @@ def test_a_default_inst_fx_reaches_new_kits_but_never_undoes_a_panel_edit(survey
     kind = "CRUSHER " if "fx" in defaults else ""
     for patched in (False, True):                       # designed new, then designed to patch
         if patched:
-            rework.design_kits(spec, entries, d, fresh_kits=False)
+            rework.design_kits(spec, entries, d)
         kept = "\n".join(rework.writes(entries))
         assert "HT INST FX" not in kept and "only --fresh-kits sets it" in kept
         assert "CH INST FX from kit 31/LT" in kept
-    rework.design_kits(spec, entries, d)
+    rework.design_kits(spec, entries, d, fresh_kits=True)
     new = "\n".join(rework.writes(entries, fresh_kits=True))
     assert f"HT INST FX {kind}from kit 30/LT" in new and "only --fresh-kits" not in new
 
@@ -1152,9 +1152,106 @@ def test_a_default_inst_fx_nothing_can_give_stops_only_a_build_of_new_kits(surve
     spec["kit_defaults"] = defaults
     entries = rework.plan(spec, d)
     with pytest.raises(rework.ReworkError, match=why):
-        rework.design_kits(spec, entries, d)
-    assert rework.design_kits(spec, entries, d, fresh_kits=False)
+        rework.design_kits(spec, entries, d, fresh_kits=True)
+    assert rework.design_kits(spec, entries, d)
     assert "only --fresh-kits sets it" in "\n".join(rework.writes(entries))
+
+
+def test_a_thru_over_a_default_switches_it_off_and_never_undoes_a_panel_edit(survey):
+    d, spec, src = survey
+    _designable(d, spec, {"HT": {"tone": "909 Bass1", "fx": "THRU"}})
+    spec["kit_defaults"] = {"fx": "CRUSHER"}
+    _fx_donor(d, 30, {"LT": _fx_block(12, 5)})
+    entries = rework.plan(spec, d)
+    (e,) = entries
+    new, _ = rework.design_kits(spec, entries, d, fresh_kits=True)[e["index"]]
+    assert new.inst_fx("HT") == bytes(32)                                # a new kit is THRU
+    assert "HT INST FX THRU from kit" in "\n".join(rework.writes(entries, fresh_kits=True))
+
+    designed = rework.design_kits(spec, entries, d)
+    kept = "\n".join(rework.writes(entries))
+    assert "HT INST FX THRU is not set (only --fresh-kits sets it)" in kept
+    assert "HT INST FX THRU from kit" not in kept and "the default INST FX" not in kept
+    current = designed[e["index"]][0].copy()
+    current.set_inst_fx("HT", _fx_block(10, 7))                          # set on the panel
+    d_, t = make_device(patterns={64: src, 127: load_fixture_pattern()},
+                        kits={127: current.to_bytes()})
+    done = rework.build(d_, entries, d, designed=designed, sleep=lambda s: None,
+                        log=lambda *a: None, kits_only=True)
+    assert done["failed"] is None
+    assert Kit.from_bytes(t.slots["kit"][127]).inst_fx("HT") == _fx_block(10, 7)
+
+
+def test_an_fx_from_a_thru_block_over_a_default_is_set_on_the_machines_kit(survey):
+    d, spec, _ = survey
+    _designable(d, spec, {"HT": {"tone": "909 Bass1", "fx_from": {"kit": 30, "inst": "SD"}}})
+    spec["kit_defaults"] = {"fx": "CRUSHER"}
+    _fx_donor(d, 30, {"LT": _fx_block(12, 5)})                           # its SD is THRU
+    entries = rework.plan(spec, d)
+    (e,) = entries
+    designed, _ = rework.design_kits(spec, entries, d)[e["index"]]
+    assert "HT INST FX from kit 30/SD" in "\n".join(rework.writes(entries))
+    current = designed.copy()
+    current.set_inst_fx("HT", _fx_block(10, 7))                          # set on the panel
+    k, what = rework.patch_kit(current, designed, e["kit_design"], fx_off=e["fx_off"])
+    assert k.inst_fx("HT") == bytes(32) and "HT INST FX" in what
+
+
+def test_a_refused_design_leaves_no_inst_fx_donor_on_any_entry(survey):
+    d, spec, _ = survey
+    _designable(d, spec, {"HT": {"tone": "909 Bass1", "fx": "CRUSHER"}})
+    _fx_donor(d, 30, {"LT": _fx_block(12, 5)})
+    entries = rework.plan(spec, d)
+    (e,) = entries
+    rework.design_kits(spec, entries, d)
+    assert e["fx_donors"]
+    bad = dict(e, index=e["index"] + 1,                                  # a second slot, refused
+               kit_design={"HT": {"tone": "909 Bass1", "fx_from": {"kit": 5, "inst": "LT"}}})
+    with pytest.raises(rework.ReworkError, match="no survey read of kit 5"):
+        rework.design_kits(spec, [e, bad], d)
+    assert "fx_donors" not in e and "fx_donors" not in bad
+
+
+def test_a_thru_with_no_default_is_set_on_the_machines_kit(survey):
+    d, spec, _ = survey
+    _designable(d, spec, {"HT": {"tone": "909 Bass1", "fx": "THRU"}})
+    entries = rework.plan(spec, d)
+    (e,) = entries
+    designed, _ = rework.design_kits(spec, entries, d)[e["index"]]
+    current = designed.copy()
+    current.set_inst_fx("HT", _fx_block(10, 7))
+    k, what = rework.patch_kit(current, designed, e["kit_design"], fx_off=e["fx_off"])
+    assert k.inst_fx("HT") == bytes(32) and "HT INST FX" in what
+
+
+def test_a_thru_over_a_default_needs_a_donor_only_for_new_kits(survey):
+    d, spec, _ = survey
+    _designable(d, spec, {"HT": {"tone": "909 Bass1", "fx": "THRU"}})
+    spec["kit_defaults"] = {"fx": "DRIVE"}
+    base = Kit.from_bytes((d / "kit_099.bin").read_bytes())
+    for inst in TRACKS:
+        base.set_inst_fx(inst, bytes([12]) + bytes(31))                  # the DEFAULT kit's own
+    (d / "kit_099.bin").write_bytes(base.to_bytes())
+    _fx_donor(d, 30, {inst: _fx_block(10) for inst in TRACKS})           # no THRU anywhere
+    _fx_donor(d, 4, {})                                                  # but in a third-party
+    _fx_donor(d, 128, {})                                                # and the set's own kit
+    entries = rework.plan(spec, d)
+    assert rework.design_kits(spec, entries, d)
+    with pytest.raises(rework.ReworkError, match=r"only third-party kits \(4\) hold INST FX THRU"):
+        rework.design_kits(spec, entries, d, fresh_kits=True)
+
+
+def test_designing_again_drops_the_donors_of_the_call_before(survey):
+    d, spec, _ = survey
+    _designable(d, spec, {"HT": {"tone": "909 Bass1", "fx": "CRUSHER"}})
+    _fx_donor(d, 30, {"LT": _fx_block(12, 5)})
+    entries = rework.plan(spec, d)
+    (e,) = entries
+    rework.design_kits(spec, entries, d)
+    assert "HT INST FX CRUSHER" in "\n".join(rework.writes(entries))
+    del e["kit_design"]["HT"]["fx"]
+    rework.design_kits(spec, entries, d)
+    assert "INST FX" not in "\n".join(rework.writes(entries))
 
 
 def test_a_cue_sheet_needs_no_kit_read_for_a_design_that_names_fx(survey, monkeypatch):
